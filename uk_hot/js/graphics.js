@@ -1,54 +1,65 @@
 export function weaponColor(level) {
-  if (level >= 23) return '#ffe066';
-  if (level >= 20) return '#c084fc';
-  if (level >= 17) return '#f43f5e';
-  if (level >= 14) return '#38bdf8';
-  if (level >= 10) return '#f59e0b';
-  if (level >= 5)  return '#f1e7c9';
-  return '#cfd8e3';
+  if (level >= 25) return '#fff3a0';
+  if (level >= 22) return '#f59e0b';
+  if (level >= 19) return '#c084fc';
+  if (level >= 16) return '#f43f5e';
+  if (level >= 13) return '#38bdf8';
+  if (level >= 10) return '#fb923c';
+  if (level >= 7)  return '#a3e635';
+  if (level >= 4)  return '#e2e8f0';
+  return '#94a3b8';
 }
 
 export function renderWeaponSvg(type, level) {
   const accent = weaponColor(level);
   const uid = `${type}_${level}`;
-  const isHoly = level >= 14 && level < 16;   // 성기사/용살자 구간
-  const isMyth = level >= 19;                  // 신화/창세/초신성 이상
-  const glowPx = Math.min(34, Math.max(0, level * 1.4));
-  const filterStyle = level >= 8
-    ? `filter: drop-shadow(0 0 ${glowPx}px ${accent}) drop-shadow(0 12px 16px rgba(0,0,0,0.88));`
-    : `filter: drop-shadow(0 12px 18px rgba(0,0,0,0.88));`;
+  const glowPx = level >= 20 ? 34 : level >= 15 ? 26 : level >= 10 ? 18 : level >= 5 ? 10 : 0;
+  const filterStyle = glowPx > 0
+    ? `filter: drop-shadow(0 0 ${glowPx}px ${accent}) drop-shadow(0 12px 18px rgba(0,0,0,0.9));`
+    : `filter: drop-shadow(0 12px 18px rgba(0,0,0,0.9));`;
 
-  // 강화 단계마다 링 개수/속도/문양 변화
+  // 강화 단계별 배경 오라/문장/날개/마법진
   let aura = '';
-  if (level >= 10) {
-    const rings = Math.min(3, Math.floor((level - 6) / 4));
-    for (let r = 0; r < rings; r++) {
-      const rad = 98 + r * 14;
-      const dur = 14 - r * 3;
-      const dash = r % 2 === 0 ? '14 10' : '6 8';
-      aura += `<circle cx="150" cy="150" r="${rad}" fill="none" stroke="${accent}" stroke-width="${1.2 + r * 0.4}" stroke-dasharray="${dash}" opacity="${0.35 + r * 0.15}">
-        <animateTransform attributeName="transform" type="rotate" from="${r % 2 ? 360 : 0} 150 150" to="${r % 2 ? 0 : 360} 150 150" dur="${dur}s" repeatCount="indefinite"/>
-      </circle>`;
-    }
+  if (level >= 5 && level < 10) {
+    aura += `<circle cx="150" cy="150" r="96" fill="none" stroke="${accent}" stroke-width="1.5" opacity="0.35"/>`;
   }
-  if (isHoly) {
-    aura += `<g opacity="0.7" stroke="${accent}" stroke-width="2">
-      <line x1="150" y1="20" x2="150" y2="280"/>
-      <line x1="70" y1="150" x2="230" y2="150"/>
-    </g>`;
+  if (level >= 10) {
+    aura += `<circle cx="150" cy="150" r="102" fill="none" stroke="${accent}" stroke-width="2" stroke-dasharray="16 10" opacity="0.6">
+      <animateTransform attributeName="transform" type="rotate" from="0 150 150" to="360 150 150" dur="14s" repeatCount="indefinite"/>
+    </circle>`;
+  }
+  if (level >= 14) {
+    // 날개 실루엣
+    aura += `<path d="M150,145 C110,95 62,85 38,118 C66,120 92,135 120,162 M150,145 C190,95 238,85 262,118 C234,120 208,135 180,162"
+      fill="none" stroke="${accent}" stroke-width="2.6" opacity="0.72"/>`;
+  }
+  if (level >= 18) {
+    aura += `<circle cx="150" cy="150" r="122" fill="none" stroke="${accent}" stroke-width="1.8" stroke-dasharray="6 8" opacity="0.68">
+      <animateTransform attributeName="transform" type="rotate" from="360 150 150" to="0 150 150" dur="10s" repeatCount="indefinite"/>
+    </circle>`;
+  }
+  if (level >= 22) {
+    aura += `<polygon points="150,24 260,150 150,276 40,150" fill="none" stroke="${accent}" stroke-width="1.6" opacity="0.55"/>`;
+  }
+  if (level >= 25) {
+    aura += `<circle cx="150" cy="150" r="134" fill="none" stroke="#fff3a0" stroke-width="3" opacity="0.85"/>
+      <g opacity="0.7" stroke="#fff3a0" stroke-width="2">
+        <line x1="150" y1="8" x2="150" y2="292"/>
+        <line x1="8" y1="150" x2="292" y2="150"/>
+      </g>`;
   }
 
-  // 레벨에 따른 날/장식 색상 변화
-  const bladeTop = isMyth ? '#fff9db' : (level >= 15 ? '#e0f2fe' : '#f7f4eb');
-  const bladeMid = isMyth ? accent : (level >= 10 ? '#e5e7eb' : '#d2cab8');
-  const bladeBot = level >= 15 ? '#1e293b' : '#5d606b';
+  // 레벨별 날/장식 색상 변화
+  const bladeTop = level >= 20 ? '#fffbe6' : (level >= 14 ? '#e0f2fe' : '#f7f4eb');
+  const bladeMid = level >= 10 ? accent : '#d2cab8';
+  const bladeBot = level >= 15 ? '#0f172a' : '#4b5563';
 
   const defs = `
     <defs>
       <linearGradient id="blade_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
         <stop offset="0%" stop-color="${bladeBot}"/>
         <stop offset="28%" stop-color="${bladeTop}"/>
-        <stop offset="52%" stop-color="#ffffff"/>
+        <stop offset="50%" stop-color="#ffffff"/>
         <stop offset="76%" stop-color="${bladeMid}"/>
         <stop offset="100%" stop-color="${bladeBot}"/>
       </linearGradient>
@@ -59,9 +70,9 @@ export function renderWeaponSvg(type, level) {
         <stop offset="100%" stop-color="#f0d98c"/>
       </linearGradient>
       <linearGradient id="navy_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="${level >= 15 ? '#0f172a' : '#111640'}"/>
-        <stop offset="50%" stop-color="${level >= 14 ? '#1d4ed8' : '#2c3a8c'}"/>
-        <stop offset="100%" stop-color="#0a0e26"/>
+        <stop offset="0%" stop-color="#0b1026"/>
+        <stop offset="50%" stop-color="${level >= 15 ? '#1e3a8a' : '#2c3a8c'}"/>
+        <stop offset="100%" stop-color="#070a18"/>
       </linearGradient>
       <radialGradient id="gem_${uid}" cx="35%" cy="35%" r="65%">
         <stop offset="0%" stop-color="#ffffff"/>
@@ -70,25 +81,24 @@ export function renderWeaponSvg(type, level) {
       </radialGradient>
     </defs>`;
 
-  // 25강까지 매 레벨 미세하게 늘어나는 룬 마크 수
-  const runeCount = Math.min(8, Math.floor(level / 3) + 1);
+  // 25단계에 비례해 날 위 룬 보석 개수 증가
+  const runeCount = Math.min(10, Math.floor(level / 2.5) + 1);
   let runes = '';
   for (let i = 0; i < runeCount; i++) {
-    const y = 70 + i * 13;
-    runes += `<circle cx="150" cy="${y}" r="1.8" fill="${accent}" opacity="0.9"/>`;
+    runes += `<circle cx="150" cy="${62 + i * 11}" r="${1.4 + (level >= 15 ? 0.6 : 0)}" fill="${accent}"/>`;
   }
 
   const shapes = {
     sword: `
       <g transform="rotate(42 150 150)">
-        <polygon points="150,16 162,42 159,188 141,188 138,42" fill="url(#blade_${uid})" stroke="#2a2d36" stroke-width="1"/>
-        <line x1="150" y1="26" x2="150" y2="180" stroke="${accent}" stroke-width="${level >= 12 ? 2 : 1.1}" opacity="0.8"/>
+        <polygon points="150,16 162,42 159,188 141,188 138,42" fill="url(#blade_${uid})" stroke="#222" stroke-width="1"/>
+        <line x1="150" y1="26" x2="150" y2="180" stroke="${accent}" stroke-width="${level >= 12 ? 2.4 : 1.2}" opacity="0.85"/>
         ${runes}
         <polygon points="141,152 159,152 162,188 138,188" fill="url(#navy_${uid})" stroke="url(#gold_${uid})" stroke-width="1.5"/>
-        <circle cx="150" cy="168" r="${3 + Math.min(2, level * 0.08)}" fill="url(#gem_${uid})"/>
-        <path d="M100,192 Q122,182 150,186 Q178,182 200,192 L195,204 Q173,194 150,200 Q127,194 105,204 Z" fill="url(#gold_${uid})" stroke="#4f3b0e" stroke-width="1"/>
+        <circle cx="150" cy="168" r="${3 + Math.min(2.5, level * 0.1)}" fill="url(#gem_${uid})"/>
+        <path d="M98,192 Q122,180 150,186 Q178,180 202,192 L195,204 Q173,194 150,200 Q127,194 105,204 Z" fill="url(#gold_${uid})" stroke="#4f3b0e" stroke-width="1"/>
         <polygon points="150,178 158,193 150,206 142,193" fill="url(#navy_${uid})" stroke="url(#gold_${uid})" stroke-width="1.2"/>
-        <circle cx="150" cy="193" r="3.8" fill="url(#gem_${uid})"/>
+        <circle cx="150" cy="193" r="4" fill="url(#gem_${uid})"/>
         <polygon points="144,203 156,203 154,256 146,256" fill="url(#navy_${uid})" stroke="#0d1130" stroke-width="1"/>
         <line x1="145" y1="216" x2="155" y2="220" stroke="url(#gold_${uid})" stroke-width="1.3"/>
         <line x1="145" y1="230" x2="155" y2="234" stroke="url(#gold_${uid})" stroke-width="1.3"/>
@@ -130,7 +140,7 @@ export function renderWeaponSvg(type, level) {
         <rect x="144" y="62" width="12" height="210" rx="3" fill="url(#navy_${uid})" stroke="#0b0e24" stroke-width="1"/>
         <path d="M144,185 L156,189 M144,210 L156,214 M144,235 L156,239" stroke="url(#gold_${uid})" stroke-width="2"/>
         <path d="M150,60 C196,60 236,88 252,120 C222,98 186,84 150,82 C114,84 78,98 48,120 C64,88 104,60 150,60 Z" fill="url(#blade_${uid})" stroke="#2a2d36" stroke-width="1.2"/>
-        ${isHoly ? '<path d="M150,24 L150,58 M136,40 L164,40" stroke="url(#gold_' + uid + ')" stroke-width="4" stroke-linecap="round"/>' : ''}
+        ${level >= 14 ? '<path d="M150,22 L150,58 M136,38 L164,38" stroke="url(#gold_' + uid + ')" stroke-width="4" stroke-linecap="round"/>' : ''}
         <rect x="137" y="54" width="26" height="34" rx="3" fill="url(#navy_${uid})" stroke="url(#gold_${uid})" stroke-width="1.6"/>
         <circle cx="150" cy="71" r="5.5" fill="url(#gem_${uid})"/>
         ${runes}

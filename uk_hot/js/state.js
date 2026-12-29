@@ -38,3 +38,5 @@ export function saveHofEntry(entry) {
 export function getWeaponAtk(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseAtk * Math.pow(1.38, w.level) * c.atkMult) : 0; }
 export function getWeaponMining(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseMine * Math.pow(1.24, w.level) * c.mineMult) : 0; }
 export function getWeaponMaxDur(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseDur * Math.pow(1.08, w.level) * c.durMult) : 0; }
+
+export function isInfiniteDur(w) { return !!(w && w.level >= 25); }
