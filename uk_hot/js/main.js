@@ -1,5 +1,5 @@
 import { ticketCost, ceiling } from "./config.js?v=12030";
-import { migrateThirty, collectionBonus } from "./state.js?v=12030";
+import { migrateThirty, collectionBonus } from "./state.js?v=12031";
 import {
   MAX_LEVEL,
   WEAPON_TYPES,
@@ -30,7 +30,7 @@ import {
   getWeaponMining,
   getWeaponMaxDur,
   isInfiniteDur,
-} from "./state.js?v=12030";
+} from "./state.js?v=12031";
 import {
   initBoss3D,
   updateBoss3D,
@@ -1127,7 +1127,14 @@ document
   });
 loadState();
 normalizeInventory(state);
-const rewarded = migrateThirty(state, loadHof());
+const rewarded = migrateThirty(state, loadHof(), (raw) => {
+  const key = "legend_forge_before_reward_12031";
+  if (!localStorage.getItem(key)) localStorage.setItem(key, raw);
+});
+if (rewarded === null)
+  alert(
+    "백업 공간 부족으로 초기화와 보상 지급을 보류했습니다. 공간을 확보한 뒤 다시 접속하세요.",
+  );
 saveState();
 const news = document.getElementById("news");
 const patch = new URL(import.meta.url).searchParams.get("v");
@@ -1135,7 +1142,7 @@ document.getElementById("startGameBtn").addEventListener("click", () => {
   if (state.seenPatch !== patch) {
     if (rewarded)
       document.getElementById("closeNews").textContent =
-        "보상 지급 완료 · 대장간 입장";
+        "초기화 및 지급 완료 · 새로 시작";
     news.showModal();
   }
 });

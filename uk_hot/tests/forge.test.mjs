@@ -213,7 +213,7 @@ import {
   migrateThirty,
   collectionBonus,
   isInfiniteDur,
-} from "../js/state.js?v=12030";
+} from "../js/state.js?v=12031";
 import { getSellPrice, WEAPON_TYPES } from "../js/config.js?v=12030";
 test("one legacy grant, including retired winners and stored gear", () => {
   for (const source of [
@@ -223,10 +223,12 @@ test("one legacy grant, including retired winners and stored gear", () => {
   ]) {
     const s = fresh({ storage: [], ...source });
     assert.ok(migrateThirty(s));
-    assert.equal(s.gold, 100050000);
+    assert.equal(s.gold, 51000);
     assert.equal(migrateThirty(s), false);
-    assert.deepEqual(s.tickets, { destroy: 23, downgrade: 24 });
-    if (s.storage.length) assert.ok(isInfiniteDur(s.storage[0]));
+    assert.deepEqual(s.tickets, { destroy: 20, downgrade: 20 });
+    assert.deepEqual(s.storage, []);
+    assert.equal(s.weapon, null);
+    assert.equal(s.bossStage, 0);
   }
   const s = fresh({ storage: [] });
   assert.equal(migrateThirty(s), false);
@@ -253,4 +255,32 @@ test("60 protected failures force +30 without stock", () => {
   assert.equal(collectionBonus({ storage }), 50);
   storage[1].level = 20;
   assert.equal(collectionBonus({ storage }), 10);
+});
+test("only proven recipients reset, backup first and never repeat", () => {
+  const s = fresh({
+    storage: [{ level: 25, legacyInfinite: true }],
+    thirtyMigrated: true,
+    pity: { axe: { 23: 5 } },
+  });
+  const before = JSON.stringify(s);
+  assert.equal(
+    migrateThirty(s, [], () => {
+      throw Error("full");
+    }),
+    null,
+  );
+  assert.equal(JSON.stringify(s), before);
+  let backup;
+  assert.equal(
+    migrateThirty(s, [], (raw) => (backup = raw)),
+    true,
+  );
+  assert.equal(backup, before);
+  assert.equal(s.pity, undefined);
+  s.gold = 300;
+  assert.equal(migrateThirty(s), false);
+  assert.equal(s.gold, 300);
+  const newer = fresh({ storage: [], thirtyMigrated: true, bossStage: 10 });
+  assert.equal(migrateThirty(newer), false);
+  assert.equal(newer.bossStage, 10);
 });

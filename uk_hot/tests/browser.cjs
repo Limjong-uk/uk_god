@@ -32,14 +32,14 @@ fs.mkdirSync(out, { recursive: true });
   });
   const read = () =>
     page.evaluate(async () =>
-      JSON.parse(JSON.stringify((await import("./js/state.js?v=12030")).state)),
+      JSON.parse(JSON.stringify((await import("./js/state.js?v=12031")).state)),
     );
   await page.goto(process.env.TEST_BASE_URL || "http://127.0.0.1:8123/uk_hot/");
   await page.locator("#startGameBtn").click();
   await page.click("#closeNews");
   await page.locator(".weapon-sel-card:not(.locked)").click();
   await page.evaluate(async () => {
-    const { state, saveState } = await import("./js/state.js?v=12030");
+    const { state, saveState } = await import("./js/state.js?v=12031");
     Object.assign(state, {
       gold: 1000000,
       ore: 100000,
@@ -132,7 +132,7 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal(await page.locator("#boss3dWrap canvas").count(), 0);
   // Test zero stock ON blocks before spending, then OFF permits an ordinary failure.
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=12030");
+    const { state } = await import("./js/state.js?v=12031");
     state.tickets.destroy = 0;
     state.tickets.downgrade = 5;
   });
@@ -166,7 +166,7 @@ fs.mkdirSync(out, { recursive: true });
   });
   assert.equal(artwork, 155);
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=12030");
+    const { state } = await import("./js/state.js?v=12031");
     state.weapon = {
       id: "preview",
       type: "sword",
@@ -204,7 +204,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.locator('[data-tab="boss"]').click();
   await page.screenshot({ path: out + "/boss-mobile.png", fullPage: true });
   await page.evaluate(async () => {
-    const { saveState } = await import("./js/state.js?v=12030");
+    const { saveState } = await import("./js/state.js?v=12031");
     saveState();
   });
   await page.route("**/three.min.js", (r) =>

@@ -5,20 +5,23 @@ import {
   HOF_API_URL,
 } from "./config.js?v=12030";
 
-export const state = {
-  gold: 1000,
-  ore: 60,
-  weapon: null,
-  selectedWeaponType: null,
-  unlockedWeapons: ["pickaxe"],
-  bossStage: 0,
-  hasCrafted25Tier4: false,
-  protectOn: false,
-  downgradeProtectOn: false,
-  tickets: { destroy: 0, downgrade: 0 },
-  storage: [],
-  soundOn: true,
-};
+function initialState() {
+  return {
+    gold: 1000,
+    ore: 60,
+    weapon: null,
+    selectedWeaponType: null,
+    unlockedWeapons: ["pickaxe"],
+    bossStage: 0,
+    hasCrafted25Tier4: false,
+    protectOn: false,
+    downgradeProtectOn: false,
+    tickets: { destroy: 0, downgrade: 0 },
+    storage: [],
+    soundOn: true,
+  };
+}
+export const state = initialState();
 
 export function saveState() {
   try {
@@ -136,20 +139,30 @@ export async function migrateLocalHofToGlobal() {
   };
 }
 
-export function migrateThirty(s, records = []) {
-  if (s.thirtyMigrated) return false;
+export function migrateThirty(s, records = [], backup = () => {}) {
+  if (s.rewardReset12031) return false;
   const gear = [s.weapon, ...s.storage].filter(Boolean);
-  for (const w of gear) if (w.level === 25) w.legacyInfinite = true;
-  const eligible =
-    s.bossStage >= 10 ||
-    s.hasCrafted25Tier4 ||
-    gear.some((w) => w.level >= 25) ||
-    records.some((r) => r?.level >= 25);
+  // The old migration flag was set even for new players. Only legacy gear proves receipt.
+  const eligible = s.thirtyMigrated
+    ? gear.some((w) => w.legacyInfinite === true)
+    : s.bossStage >= 10 ||
+      s.hasCrafted25Tier4 ||
+      gear.some((w) => w.level >= 25) ||
+      (Array.isArray(records) && records.some((r) => r?.level >= 25));
   if (eligible) {
-    s.gold += 50000;
-    s.tickets.destroy += 20;
-    s.tickets.downgrade += 20;
+    try {
+      backup(JSON.stringify(s));
+    } catch {
+      return null;
+    }
+    const next = initialState();
+    next.soundOn = s.soundOn ?? true;
+    next.gold += 50000;
+    next.tickets = { destroy: 20, downgrade: 20 };
+    for (const key of Object.keys(s)) delete s[key];
+    Object.assign(s, next);
   }
+  s.rewardReset12031 = true;
   s.thirtyMigrated = true;
   return !!eligible;
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 330" width="1200" height="330">
+<defs>
+<linearGradient id="sky" x2="1" y2=".4"><stop stop-color="#211622"/><stop offset=".48" stop-color="#0a1428"/><stop offset="1" stop-color="#08353e"/></linearGradient>
+<linearGradient id="flow"><stop stop-color="#ff814c"/><stop offset=".45" stop-color="#689cff"/><stop offset="1" stop-color="#51f7ca"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0H40" stroke="#b6e7ff" opacity=".12" fill="none"/></pattern>
+<path id="line" d="M-10 205 C200 200 340 330 556 170 S785 -20 938 100 S1130 170 1220 80"/>
+<g id="wave" fill="none" stroke="url(#flow)" stroke-width="1.5">
+<use xlink:href="#line"/><use xlink:href="#line" y="7"/><use xlink:href="#line" y="14"/><use xlink:href="#line" y="21"/><use xlink:href="#line" y="28"/>
+</g></defs>
+<rect width="1200" height="330" rx="20" fill="url(#sky)"/><rect width="1200" height="330" fill="url(#grid)"/>
+<use xlink:href="#wave" opacity=".95"/><use xlink:href="#wave" y="35" opacity=".65"/><use xlink:href="#wave" y="70" opacity=".35"/><use xlink:href="#wave" y="105" opacity=".15"/>
+<g font-family="monospace" font-size="19" font-weight="bold" letter-spacing="3">
+<text x="60" y="59" fill="#a8bfdc">LIMJONG-UK / LAB</text>
+<text x="54" y="156" fill="#fff" font-family="Arial,sans-serif" font-size="108" letter-spacing="-5">uk_god</text>
+<text x="60" y="303" fill="#ff996c">01 / HOT</text><text x="485" y="303" fill="#96bdff">02 / COLD</text><text x="997" y="303" fill="#6cf4d5">03 / AIR</text></g></svg>
