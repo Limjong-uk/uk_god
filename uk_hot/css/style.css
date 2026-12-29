@@ -236,3 +236,9 @@ body {
 .hof-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .hof-table th, .hof-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; }
 .hof-table th { background: #0d0b09; color: var(--gold); font-size: 0.76rem; }
+
+
+/* v3.2.3 Click Fix */
+.title-canvas, .title-backdrop { pointer-events: none !important; }
+.title-content { position: relative; z-index: 10 !important; pointer-events: auto !important; }
+.start-game-btn { position: relative; z-index: 99999 !important; pointer-events: auto !important; cursor: pointer !important; }
