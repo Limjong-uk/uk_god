@@ -258,8 +258,9 @@ function startDispatchTimer() {
         }
       }
       if (!isInfiniteDur(w) && w.curDur <= 0) {
-        addLog(`⚠️ +${w.level} ${WEAPON_TYPES[w.type].name} 내구도 소진`, 'log-warn');
-        w.dispatch = null;
+        addLog(`💥 +${w.level} ${WEAPON_TYPES[w.type].name} 내구도 소진으로 자동 삭제되었습니다!`, 'log-bad');
+        const idx = state.storage.findIndex(x => x.id === w.id);
+        if (idx !== -1) state.storage.splice(idx, 1);
       }
     });
     if (eg || eo) {
@@ -435,7 +436,9 @@ function initBossBattle() {
         }
         if (currentBossId === 10) alert('👑 최종 10단계 보스 격파! 엔딩 달성!');
       } else {
-        addLog('❌ 토벌 실패 (내구도 소진)', 'log-bad');
+        addLog(`💥 토벌 실패! +${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name} 내구도 소진으로 삭제되었습니다.`, 'log-bad');
+        state.weapon = null;
+        spawnSelectedWeapon();
       }
       saveState();
       renderAll();
@@ -549,7 +552,7 @@ bind('addHofBtn', () => {
 bind('copyHofBtn', () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v1.0.3 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v1.0.4 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 });
 
