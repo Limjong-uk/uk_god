@@ -3,31 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>전설의 대장간: 무기 강화하기 v2.0</title>
+  <title>전설의 대장간: 무기 강화 & 방치형 RPG v3.0</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="title">
-        <h1>⚔️ 전설의 대장간: 무기 강화하기 v2.0</h1>
-        <p>담금질로 5종 무기군을 빚고 +25 신화 등급까지 강화하세요!</p>
+      <div class="header-left">
+        <div class="title">
+          <h1>⚔️ 전설의 대장간 v3.0</h1>
+          <p>무기 강화 · 자원 채굴 · 사냥터 배치 · 실시간 WSAD 보스전</p>
+        </div>
       </div>
       <div class="top-stats">
         <div class="pill gold">💰 <span id="goldText">1,000</span> G</div>
-        <div class="pill">📚 도감 <span id="codexBonusText">+0%</span></div>
+        <div class="pill ore">💎 <span id="oreText">50</span> 개</div>
+        <div class="pill">🌟 보스 격파 <span id="bossStageText">0/10</span></div>
+        <button class="btn btn-sm btn-accent" id="weaponSelectBtn">⚒️ 무기 선택/변경</button>
         <button class="btn btn-sm" id="soundToggleBtn">🔊 사운드 ON</button>
         <button class="btn btn-sm btn-danger" id="resetBtn">초기화</button>
       </div>
     </header>
 
+    <!-- Weapon Select Modal / Section -->
+    <section id="weaponSelectView" class="card hidden">
+      <div class="modal-header">
+        <h2>⚒️ 제작할 무기 선택</h2>
+        <p class="subtitle">보스를 격파하여 상위 무기를 해금하세요. (현재 무기가 없을 때만 선택 가능)</p>
+      </div>
+      <div class="weapon-selection-grid" id="weaponSelectGrid"></div>
+      <div style="text-align: right; margin-top: 16px;">
+        <button class="btn" id="closeSelectBtn">닫기</button>
+      </div>
+    </section>
+
     <!-- Forge Minigame View -->
     <section id="forgeView" class="card hidden">
       <div class="forge-wrap">
-        <h2>🔥 최초의 쇳덩이 담금질</h2>
-        <p class="subtitle">
-          움직이는 바가 황금색(좋음) / 초록색(완벽) 구간에 올 때 <b>클릭</b> 또는 <b>Space 키</b>로 3번 두드리세요!
-        </p>
+        <h2>🔥 최초 무기 담금질</h2>
+        <p class="subtitle">움직이는 바가 황금색(좋음) / 초록색(완벽) 구간일 때 <b>클릭</b> 또는 <b>Space</b>로 3번 두드리세요!</p>
         <div class="anvil-stage">
           <div id="ingotEl" class="ingot"></div>
           <div id="forgeHitInfo" class="forge-hit-info">타격 0 / 3</div>
@@ -46,18 +60,20 @@
     <section id="mainView">
       <div class="tabs">
         <button class="tab-btn active" data-tab="enhance">🔨 강화소</button>
-        <button class="tab-btn" data-tab="hunt">👹 사냥터</button>
-        <button class="tab-btn" data-tab="codex">📚 도감</button>
+        <button class="tab-btn" data-tab="hunt">👹 사냥터 배치</button>
+        <button class="tab-btn" data-tab="mine">⛏️ 채굴터 배치</button>
+        <button class="tab-btn" data-tab="boss">🐉 보스 토벌 (직접 전투)</button>
+        <button class="tab-btn" data-tab="storage">📦 보관함</button>
       </div>
 
-      <!-- Enhance Tab -->
+      <!-- Tab: Enhance -->
       <div id="tab-enhance" class="card">
         <div class="enhance-grid">
-          <div>
+          <div class="stage-container">
             <div id="weaponStage" class="weapon-stage">
               <div id="weaponSvgBox" class="weapon-svg-box"></div>
-              <div id="weaponName" class="weapon-name">+0 녹슨 검</div>
-              <div id="weaponMeta" class="weapon-meta">품질: 일반 (x1.00) · 고유 특성</div>
+              <div id="weaponName" class="weapon-name">+0 일반 곡괭이</div>
+              <div id="weaponMeta" class="weapon-meta">품질: 일반 · 공격★ 채굴★★★★★ 내구★★★</div>
             </div>
           </div>
           <div>
@@ -67,16 +83,20 @@
                 <div class="val" id="statLevel">+0 / +25</div>
               </div>
               <div class="stat-box">
-                <div class="label">공격력</div>
-                <div class="val" id="statAtk">10</div>
+                <div class="label">공격력 (PVE)</div>
+                <div class="val" id="statAtk">12</div>
               </div>
               <div class="stat-box">
+                <div class="label">채굴력 (광석)</div>
+                <div class="val" id="statMining">50</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">내구도 (가동시간)</div>
+                <div class="val" id="statDurability">100 / 100</div>
+              </div>
+              <div class="stat-box full-width">
                 <div class="label">강화 비용</div>
-                <div class="val" id="statCost">50 G</div>
-              </div>
-              <div class="stat-box">
-                <div class="label">판매 가치</div>
-                <div class="val" id="statSell">30 G</div>
+                <div class="val" id="statCost">50 G + 2 💎</div>
               </div>
             </div>
 
@@ -85,7 +105,10 @@
             <div class="action-stack">
               <button class="btn btn-primary btn-full" id="enhanceBtn">🔨 강화하기</button>
               <button class="btn" id="protectBtn">🛡️ 파괴 방지권 OFF</button>
-              <button class="btn btn-gold" id="sellBtn">💰 무기 판매 후 재담금질</button>
+              <div class="btn-group">
+                <button class="btn btn-gold" id="sellBtn" style="flex: 1;">💰 판매</button>
+                <button class="btn btn-accent" id="storeBtn" style="flex: 1;">📦 보관함에 보관</button>
+              </div>
             </div>
 
             <div class="log-box" id="logBox"></div>
@@ -93,23 +116,65 @@
         </div>
       </div>
 
-      <!-- Hunt Tab -->
+      <!-- Tab: Hunt (사냥터 배치) -->
       <div id="tab-hunt" class="card hidden">
-        <div class="stage-select" id="stageSelect"></div>
-        <div class="monster-arena">
-          <div id="monsterTitle" class="monster-title">초원 슬라임</div>
-          <div id="monsterEmoji" class="monster-emoji" title="클릭해서 공격!">🟢</div>
-          <div class="hp-bar"><div id="monsterHpFill" class="hp-fill" style="width:100%;"></div></div>
-          <div id="monsterHpText" class="monster-hp-text">100 / 100 HP</div>
-          <div class="hunt-info">클릭 또는 자동 사냥으로 골드를 획득하세요!</div>
+        <div class="tab-header">
+          <h3>👹 자동 사냥터 배치 (7개 구역)</h3>
+          <p class="subtitle">무기를 배치하면 공격력에 비례하여 골드를 지속 획득합니다. (내구도 비례 유지)</p>
+        </div>
+        <div class="dispatch-grid" id="huntDispatchGrid"></div>
+      </div>
+
+      <!-- Tab: Mine (채굴터 배치) -->
+      <div id="tab-mine" class="card hidden">
+        <div class="tab-header">
+          <h3>⛏️ 자동 채굴터 배치 (5개 구역)</h3>
+          <p class="subtitle">무기를 배치하면 채굴력에 비례하여 광석(💎)을 지속 획득합니다. (내구도 비례 유지)</p>
+        </div>
+        <div class="dispatch-grid" id="mineDispatchGrid"></div>
+      </div>
+
+      <!-- Tab: Boss (WSAD 실시간 전투) -->
+      <div id="tab-boss" class="card hidden">
+        <div class="boss-arena-header">
+          <h3>🐉 보스 토벌전 (실시간 WSAD 액션)</h3>
+          <p class="subtitle"><b>WSAD: 이동 · 마우스 좌클릭: 공격</b> / 빨간색 공격 범위를 회피하며 보스를 처치하세요!</p>
+          <div class="boss-stage-selector" id="bossStageSelector"></div>
+        </div>
+
+        <div id="bossBattleArea" class="boss-battle-area hidden">
+          <div class="battle-stats">
+            <div id="bossBattleName">STAGE 1: 거대 점박이 슬라임</div>
+            <div class="boss-hp-bar-container">
+              <div class="hp-label">BOSS HP</div>
+              <div class="hp-bar"><div id="bossHpFill" class="hp-fill"></div></div>
+              <div id="bossHpText">1,000 / 1,000</div>
+            </div>
+            <div class="player-durability-container">
+              <div class="hp-label">무기 내구도</div>
+              <div class="hp-bar dur-bar"><div id="playerDurFill" class="hp-fill dur-fill"></div></div>
+              <div id="playerDurText">100 / 100</div>
+            </div>
+          </div>
+          <canvas id="bossCanvas" width="800" height="400"></canvas>
+          <div class="battle-controls">
+            <button class="btn btn-danger" id="startBossBtn">⚔️ 전투 시작</button>
+            <button class="btn" id="exitBossBtn">🏳️ 후퇴</button>
+          </div>
+        </div>
+
+        <div id="bossLockedNotice" class="locked-notice">
+          현재 장착 중인 무기가 없거나, 보스전에 참여할 수 없습니다.
         </div>
       </div>
 
-      <!-- Codex Tab -->
-      <div id="tab-codex" class="card hidden">
-        <div class="stage-select" id="codexTabs"></div>
-        <div class="codex-summary" id="codexSummary"></div>
-        <div class="codex-grid" id="codexGrid"></div>
+      <!-- Tab: Storage (보관함) -->
+      <div id="tab-storage" class="card hidden">
+        <div class="tab-header">
+          <h3>📦 무기 보관함</h3>
+          <p class="subtitle">보관된 무기를 확인하거나 회수할 수 있습니다. (사냥터/채굴터 배치 현황 확인)</p>
+        </div>
+        <div class="storage-grid" id="storageGrid"></div>
       </div>
     </section>
   </div>
