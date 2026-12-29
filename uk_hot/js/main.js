@@ -311,7 +311,7 @@ function renderAll() {
 
 // Event Bindings
 const sBtn = document.getElementById('startGameBtn');
-if (sBtn) sBtn.onclick = () => { playBeep(state.soundOn, 520, 0.12, 'triangle'); if (window.enterGame) window.enterGame(); };
+if (sBtn) sBtn.addEventListener('click', () => { playBeep(state.soundOn, 520, 0.12, 'triangle'); if (window.forceEnterGame) window.forceEnterGame(); });
 
 const hofBtnEvt = document.getElementById('addHofBtn');
 if (hofBtnEvt) hofBtnEvt.onclick = () => {
@@ -327,7 +327,7 @@ const copyHofEvt = document.getElementById('copyHofBtn');
 if (copyHofEvt) copyHofEvt.onclick = () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v3.2.1 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v3.2.2 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 };
 
