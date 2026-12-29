@@ -549,7 +549,7 @@ bind('addHofBtn', () => {
 bind('copyHofBtn', () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v1.0.1 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v1.0.2 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 });
 
