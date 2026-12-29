@@ -7,6 +7,7 @@ export const state = {
   selectedWeaponType: null,
   unlockedWeapons: ['pickaxe'],
   bossStage: 0,
+  hasCrafted25Tier4: false,
   protectOn: false,
   storage: [],
   soundOn: true

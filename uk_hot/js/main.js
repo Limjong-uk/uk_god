@@ -317,6 +317,22 @@ function renderBossLoadout() {
   totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
 }
 
+
+function syncBoss10UnlockHistory() {
+  if (state.hasCrafted25Tier4) return true;
+  const all = [];
+  if (state.weapon) all.push(state.weapon);
+  if (Array.isArray(state.storage)) all.push(...state.storage);
+  const found = all.some(
+    w => w && w.level >= 25 && (w.type === 'spear' || w.type === 'sword')
+  );
+  if (found) {
+    state.hasCrafted25Tier4 = true;
+    saveState();
+  }
+  return !!state.hasCrafted25Tier4;
+}
+
 function renderBossStages() {
   const wrap = document.getElementById('bossStageSelector');
   if (!wrap) return;
@@ -327,7 +343,8 @@ function renderBossStages() {
     const lk = b.id > state.bossStage + 1;
     btn.className = `boss-stage-btn ${cl ? 'cleared' : ''} ${lk ? 'locked' : ''} ${currentBossId === b.id ? 'active' : ''}`;
     btn.innerHTML = `${cl ? '✅' : '⚔️'} ST${b.id}<br/><span style="font-size:0.68rem;">${b.name}</span>`;
-    if (!lk) btn.onclick = () => { currentBossId = b.id; renderBossStages(); updateBossBattleView(); };
+    if (!lk) btn.onclick = () => { currentBossId = b.id; syncBoss10UnlockHistory();
+  renderBossStages(); updateBossBattleView(); };
     wrap.appendChild(btn);
   });
 }
@@ -339,16 +356,10 @@ function updateBossBattleView() {
   if (!state.weapon) { area.classList.add('hidden'); notice.classList.remove('hidden'); return; }
   const b = BOSS_STAGES.find(x => x.id === currentBossId);
   if (currentBossId === 10) {
-    const allWeapons = [];
-    if (state.weapon) allWeapons.push(state.weapon);
-    if (Array.isArray(state.storage)) allWeapons.push(...state.storage);
-    const hasQualWeapon = allWeapons.some(
-      w => w && w.level >= 25 && WEAPON_TYPES[w.type] && WEAPON_TYPES[w.type].atkTier >= 4
-    );
-    if (!hasQualWeapon) {
+    if (!syncBoss10UnlockHistory()) {
       area.classList.add('hidden');
       notice.classList.remove('hidden');
-      notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 & 공격력 4단계 이상 무기(창, 검) 보유/출전 필수!</b>`;
+      notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 창 또는 검 제작/보유 이력 필수!</b>`;
       return;
     }
   }
@@ -538,6 +549,7 @@ function renderAll() {
   }
 
   renderDispatchTabs();
+  syncBoss10UnlockHistory();
   renderBossStages();
   renderBossLoadout();
   updateBossBattleView();
