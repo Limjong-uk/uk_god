@@ -83,3 +83,5 @@ export function getProbs(level) {
   const stay = Math.max(0, 100 - succ - brk - down);
   return { succ, stay, down, brk };
 }
+
+export const HOF_API_URL = 'https://legend-forge-ea7ff-default-rtdb.firebaseio.com/hof.json';
