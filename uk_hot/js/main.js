@@ -1,12 +1,48 @@
-import { initBoss3D, updateBoss3D, disposeBoss3D } from './boss3d.js';
-import { MAX_LEVEL, WEAPON_TYPES, TIER_NAMES, HUNT_STAGES, MINE_STAGES, BOSS_STAGES, getEnhanceCost, getProtectCost, getSellPrice, getProbs } from './config.js';
+import { MAX_LEVEL, SAVE_KEY, WEAPON_TYPES, TIER_NAMES, HUNT_STAGES, MINE_STAGES, BOSS_STAGES, getEnhanceCost, getProtectCost, getSellPrice, getProbs } from './config.js';
 import { playBeep } from './audio.js';
 import { renderWeaponSvg, weaponColor } from './graphics.js';
-import { state, saveState, loadState, resetState, loadHof, saveHofEntry, getWeaponAtk, getWeaponMining, getWeaponMaxDur, isInfiniteDur } from './state.js';
+import { state, saveState, resetState, loadHof, saveHofEntry, getWeaponAtk, getWeaponMining, getWeaponMaxDur, isInfiniteDur } from './state.js';
+import { initBoss3D, updateBoss3D, disposeBoss3D } from './boss3d.js';
 
-let dispatchInterval = null, bossBattleActive = false, currentBossId = 1, bossHp = 100;
-let playerX = 400, playerY = 260, playerSpeed = 4.2, bossX = 400, bossY = 100, bossVx = 2.6;
-let keys = {}, bossPatternTimer = 0, warningAreas = [], lastPlayerAttackTime = 0, toastTimer = null;
+let dispatchInterval = null;
+let bossBattleActive = false;
+let currentBossId = 1;
+let bossHp = 100;
+let playerX = 400, playerY = 260, playerSpeed = 4.2;
+let bossX = 400, bossY = 100, bossVx = 2.6;
+let keys = {};
+let bossPatternTimer = 0;
+let warningAreas = [];
+let lastPlayerAttackTime = 0;
+let toastTimer = null;
+
+const bossLoadout = { pickaxe: null, scythe: null, axe: null, spear: null, sword: null };
+
+// 구버전(v3.1) 및 현재(v3.2+) 저장 데이터 자동 복구
+function loadStateSafe() {
+  try {
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      const legacyKeys = ['legend_forge_v31_save', 'legend_forge_v3_save'];
+      for (const k of legacyKeys) {
+        const legacy = localStorage.getItem(k);
+        if (legacy) {
+          raw = legacy;
+          localStorage.setItem(SAVE_KEY, legacy);
+          break;
+        }
+      }
+    }
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      Object.assign(state, parsed);
+      if (!Array.isArray(state.unlockedWeapons) || !state.unlockedWeapons.length) state.unlockedWeapons = ['pickaxe'];
+      if (!Array.isArray(state.storage)) state.storage = [];
+    }
+  } catch (e) {
+    console.error('loadStateSafe error:', e);
+  }
+}
 
 function showStageToast(msg) {
   const el = document.getElementById('stageToast');
@@ -24,7 +60,9 @@ function addLog(msg, cls = '') {
   const box = document.getElementById('logBox');
   if (!box) return;
   const div = document.createElement('div');
-  div.className = cls; div.textContent = msg; box.prepend(div);
+  div.className = cls;
+  div.textContent = msg;
+  box.prepend(div);
   if (box.children.length > 50) box.removeChild(box.lastChild);
 }
 
@@ -49,14 +87,12 @@ function renderWeaponSelection() {
     if (!unlocked) {
       card.innerHTML = `<div class="lock-tag">잠김</div><div class="sel-icon">🔒</div><h4>${w.name}</h4><p style="font-size:0.7rem;color:var(--danger);">보스 ${w.unlockStage}단계 격파</p>`;
     } else {
-      card.innerHTML = `<div class="sel-icon">${w.emoji}</div><h4>${w.name}</h4><div class="sel-stats">공격 ${'★'.repeat(w.atkTier)}${'☆'.repeat(5-w.atkTier)}<br/>채굴 ${'★'.repeat(w.mineTier)}${'☆'.repeat(5-w.mineTier)}<br/>내구 ${'★'.repeat(w.durTier)}${'☆'.repeat(5-w.durTier)}</div>`;
+      card.innerHTML = `<div class="sel-icon">${w.emoji}</div><h4>${w.name}</h4><div class="sel-stats">공격 ${'★'.repeat(w.atkTier)}${'☆'.repeat(5 - w.atkTier)}<br/>채굴 ${'★'.repeat(w.mineTier)}${'☆'.repeat(5 - w.mineTier)}<br/>내구 ${'★'.repeat(w.durTier)}${'☆'.repeat(5 - w.durTier)}</div>`;
       card.onclick = () => {
         state.selectedWeaponType = w.id;
         if (!state.weapon) spawnSelectedWeapon();
-        else if (confirm(`현재 무기를 판매/보관하지 않고 [${w.name}]을(를) 새 기본 무기로 설정할까요?`)) {
-          // 기본 무기 타입만 변경
-        }
-        document.getElementById('weaponSelectView').classList.add('hidden');
+        const selView = document.getElementById('weaponSelectView');
+        if (selView) selView.classList.add('hidden');
         saveState();
         addLog(`⚔️ 기본 무기 [${w.name}] 설정 완료`, 'log-ok');
         renderAll();
@@ -71,7 +107,8 @@ function doEnhance() {
   if (!w || w.level >= MAX_LEVEL) return;
   const cost = getEnhanceCost(w.level, w.type);
   const pCost = state.protectOn ? getProtectCost(w.level, w.type) : { gold: 0, ore: 0 };
-  const tg = cost.gold + pCost.gold, to = cost.ore + pCost.ore;
+  const tg = cost.gold + pCost.gold;
+  const to = cost.ore + pCost.ore;
 
   if (state.gold < tg || state.ore < to) {
     const lack = [];
@@ -82,31 +119,48 @@ function doEnhance() {
     return playBeep(state.soundOn, 170, 0.14, 'sawtooth');
   }
 
-  state.gold -= tg; state.ore -= to;
-  const p = getProbs(w.level), r = Math.random() * 100, st = document.getElementById('weaponStage');
-  st.classList.remove('shake', 'flash-ok', 'flash-fail'); void st.offsetWidth;
+  state.gold -= tg;
+  state.ore -= to;
+  const p = getProbs(w.level);
+  const r = Math.random() * 100;
+  const st = document.getElementById('weaponStage');
+  if (st) {
+    st.classList.remove('shake', 'flash-ok', 'flash-fail');
+    void st.offsetWidth;
+  }
 
   if (r < p.succ) {
-    w.level++; w.maxDur = getWeaponMaxDur(w); w.curDur = w.maxDur;
-    st.classList.add('flash-ok'); playBeep(state.soundOn, 680, 0.15, 'triangle');
+    w.level++;
+    w.maxDur = getWeaponMaxDur(w);
+    w.curDur = w.maxDur;
+    if (st) st.classList.add('flash-ok');
+    playBeep(state.soundOn, 680, 0.15, 'triangle');
     addLog(`✅ 강화 성공! +${w.level} ${WEAPON_TYPES[w.type].name}`, 'log-ok');
   } else if (r < p.succ + p.stay) {
-    st.classList.add('shake'); playBeep(state.soundOn, 320, 0.1, 'sine');
+    if (st) st.classList.add('shake');
+    playBeep(state.soundOn, 320, 0.1, 'sine');
     addLog(`➖ 강화 유지 (+${w.level})`, 'log-warn');
   } else if (r < p.succ + p.stay + p.down) {
-    w.level = Math.max(0, w.level - 1); w.maxDur = getWeaponMaxDur(w); w.curDur = Math.min(w.curDur, w.maxDur);
-    st.classList.add('shake'); playBeep(state.soundOn, 240, 0.14, 'sawtooth');
+    w.level = Math.max(0, w.level - 1);
+    w.maxDur = getWeaponMaxDur(w);
+    w.curDur = Math.min(w.curDur, w.maxDur);
+    if (st) st.classList.add('shake');
+    playBeep(state.soundOn, 240, 0.14, 'sawtooth');
     addLog(`⬇️ 강화 하락 (+${w.level})`, 'log-warn');
   } else if (state.protectOn) {
-    state.protectOn = false; st.classList.add('shake'); playBeep(state.soundOn, 300, 0.16, 'square');
+    state.protectOn = false;
+    if (st) st.classList.add('shake');
+    playBeep(state.soundOn, 300, 0.16, 'square');
     addLog('🛡️ 파괴 방지권 발동!', 'log-warn');
   } else {
     addLog(`💥 +${w.level} ${WEAPON_TYPES[w.type].name} 파괴됨 -> 같은 무기 자동 재제작`, 'log-bad');
-    st.classList.add('flash-fail', 'shake'); playBeep(state.soundOn, 110, 0.35, 'sawtooth');
+    if (st) st.classList.add('flash-fail', 'shake');
+    playBeep(state.soundOn, 110, 0.35, 'sawtooth');
     state.weapon = null;
     spawnSelectedWeapon();
   }
-  saveState(); renderAll();
+  saveState();
+  renderAll();
 }
 
 function renderHof() {
@@ -129,31 +183,64 @@ function renderHof() {
   `).join('');
 }
 
+function formatDur(w) {
+  return isInfiniteDur(w) ? '∞' : `${Math.round(w.curDur)}/${w.maxDur}`;
+}
+
 function renderDispatchTabs() {
-  const hg = document.getElementById('huntDispatchGrid'), mg = document.getElementById('mineDispatchGrid');
+  const hg = document.getElementById('huntDispatchGrid');
+  const mg = document.getElementById('mineDispatchGrid');
   if (!hg || !mg) return;
+
   hg.innerHTML = '';
   HUNT_STAGES.forEach(st => {
-    const pw = state.storage.find(w => w.dispatch === `hunt_${st.id}`), av = state.storage.filter(w => !w.dispatch && getWeaponAtk(w) >= st.minAtk);
-    const sHtml = pw ? `<div class="dispatch-status active">🟢 배치중: +${pw.level} ${WEAPON_TYPES[pw.type].name} (${Math.round(pw.curDur)}/${pw.maxDur}) <button class="btn btn-sm btn-danger" onclick="window.recallWeapon('${pw.id}')">회수</button></div>`
-      : av.length ? `<div class="dispatch-status"><select id="huntSelect_${st.id}" style="padding:6px;background:var(--panel);color:#fff;border:1px solid var(--border);">${av.map(w => `<option value="${w.id}">+${w.level} ${WEAPON_TYPES[w.type].name} (${getWeaponAtk(w)})</option>`).join('')}</select> <button class="btn btn-sm btn-primary" onclick="window.dispatchWeapon('${st.id}','hunt')">배치</button></div>`
-      : `<div class="dispatch-status" style="color:var(--danger);">공격력 ${st.minAtk}+ 필요</div>`;
+    const pw = state.storage.find(w => w.dispatch === `hunt_${st.id}`);
+    const av = state.storage.filter(w => !w.dispatch && getWeaponAtk(w) >= st.minAtk);
+    const sHtml = pw
+      ? `<div class="dispatch-status active">🟢 배치중: +${pw.level} ${WEAPON_TYPES[pw.type].name} (${formatDur(pw)}) <button class="btn btn-sm btn-danger" onclick="window.recallWeapon('${pw.id}')">회수</button></div>`
+      : av.length
+        ? `<div class="dispatch-status"><select id="huntSelect_${st.id}" style="padding:6px;background:var(--panel);color:#fff;border:1px solid var(--border);">${av.map(w => `<option value="${w.id}">+${w.level} ${WEAPON_TYPES[w.type].name} (${getWeaponAtk(w)})</option>`).join('')}</select> <button class="btn btn-sm btn-primary" onclick="window.dispatchWeapon('${st.id}','hunt')">배치</button></div>`
+        : `<div class="dispatch-status" style="color:var(--danger);">공격력 ${st.minAtk}+ 필요</div>`;
     hg.innerHTML += `<div class="dispatch-card"><div class="dispatch-info"><h4>STAGE ${st.id}: ${st.name} (${st.monster})</h4><div class="reward-tag">초당 +${st.rewardGold}G (요구 공격력 ${st.minAtk})</div></div>${sHtml}</div>`;
   });
+
   mg.innerHTML = '';
   MINE_STAGES.forEach(st => {
-    const pw = state.storage.find(w => w.dispatch === `mine_${st.id}`), av = state.storage.filter(w => !w.dispatch && getWeaponMining(w) >= st.minMine);
-    const sHtml = pw ? `<div class="dispatch-status active">🟢 채굴중: +${pw.level} ${WEAPON_TYPES[pw.type].name} (${Math.round(pw.curDur)}/${pw.maxDur}) <button class="btn btn-sm btn-danger" onclick="window.recallWeapon('${pw.id}')">회수</button></div>`
-      : av.length ? `<div class="dispatch-status"><select id="mineSelect_${st.id}" style="padding:6px;background:var(--panel);color:#fff;border:1px solid var(--border);">${av.map(w => `<option value="${w.id}">+${w.level} ${WEAPON_TYPES[w.type].name} (${getWeaponMining(w)})</option>`).join('')}</select> <button class="btn btn-sm btn-primary" onclick="window.dispatchWeapon('${st.id}','mine')">배치</button></div>`
-      : `<div class="dispatch-status" style="color:var(--danger);">채굴력 ${st.minMine}+ 필요</div>`;
+    const pw = state.storage.find(w => w.dispatch === `mine_${st.id}`);
+    const av = state.storage.filter(w => !w.dispatch && getWeaponMining(w) >= st.minMine);
+    const sHtml = pw
+      ? `<div class="dispatch-status active">🟢 채굴중: +${pw.level} ${WEAPON_TYPES[pw.type].name} (${formatDur(pw)}) <button class="btn btn-sm btn-danger" onclick="window.recallWeapon('${pw.id}')">회수</button></div>`
+      : av.length
+        ? `<div class="dispatch-status"><select id="mineSelect_${st.id}" style="padding:6px;background:var(--panel);color:#fff;border:1px solid var(--border);">${av.map(w => `<option value="${w.id}">+${w.level} ${WEAPON_TYPES[w.type].name} (${getWeaponMining(w)})</option>`).join('')}</select> <button class="btn btn-sm btn-primary" onclick="window.dispatchWeapon('${st.id}','mine')">배치</button></div>`
+        : `<div class="dispatch-status" style="color:var(--danger);">채굴력 ${st.minMine}+ 필요</div>`;
     mg.innerHTML += `<div class="dispatch-card"><div class="dispatch-info"><h4>MINE ${st.id}: ${st.name} (${st.oreName})</h4><div class="reward-tag">초당 +${st.rewardOre} 광석 (요구 채굴력 ${st.minMine})</div></div>${sHtml}</div>`;
   });
 }
 
-window.dispatchWeapon = (id, t) => { const s = document.getElementById(`${t}Select_${id}`); const w = s && state.storage.find(x => x.id === s.value); if (w) { w.dispatch = `${t}_${id}`; saveState(); renderAll(); } };
-window.recallWeapon = (id) => { const w = state.storage.find(x => x.id === id); if (w) { w.dispatch = null; saveState(); renderAll(); } };
-window.retrieveToMain = (id) => { if (state.weapon) return; const i = state.storage.findIndex(x => x.id === id); if (i !== -1) { state.weapon = state.storage.splice(i, 1)[0]; saveState(); renderAll(); } };
-window.scrapWeapon = (id) => { if (!confirm('해체할까요?')) return; const i = state.storage.findIndex(x => x.id === id); if (i !== -1) { const sell = getSellPrice(state.storage.splice(i, 1)[0]); state.gold += Math.round(sell.gold * 0.4); state.ore += Math.round(sell.ore * 0.4); saveState(); renderAll(); } };
+window.dispatchWeapon = (id, t) => {
+  const s = document.getElementById(`${t}Select_${id}`);
+  const w = s && state.storage.find(x => x.id === s.value);
+  if (w) { w.dispatch = `${t}_${id}`; saveState(); renderAll(); }
+};
+window.recallWeapon = (id) => {
+  const w = state.storage.find(x => x.id === id);
+  if (w) { w.dispatch = null; saveState(); renderAll(); }
+};
+window.retrieveToMain = (id) => {
+  if (state.weapon) return;
+  const i = state.storage.findIndex(x => x.id === id);
+  if (i !== -1) { state.weapon = state.storage.splice(i, 1)[0]; saveState(); renderAll(); }
+};
+window.scrapWeapon = (id) => {
+  if (!confirm('해체할까요?')) return;
+  const i = state.storage.findIndex(x => x.id === id);
+  if (i !== -1) {
+    const sell = getSellPrice(state.storage.splice(i, 1)[0]);
+    state.gold += Math.round(sell.gold * 0.4);
+    state.ore += Math.round(sell.ore * 0.4);
+    saveState(); renderAll();
+  }
+};
 
 function startDispatchTimer() {
   if (dispatchInterval) clearInterval(dispatchInterval);
@@ -163,41 +250,29 @@ function startDispatchTimer() {
       if (!w.dispatch) return;
       const [t, id] = w.dispatch.split('_');
       const st = (t === 'hunt' ? HUNT_STAGES : MINE_STAGES).find(s => s.id === +id);
-      if (st) { if (!isInfiniteDur(w)) w.curDur = Math.max(0, w.curDur - st.durCostPerSec); if (w.curDur > 0) { if (t === 'hunt') eg += st.rewardGold; else eo += st.rewardOre; } }
-      if (w.curDur <= 0) { addLog(`⚠️ +${w.level} ${WEAPON_TYPES[w.type].name} 내구도 소진`, 'log-warn'); w.dispatch = null; }
+      if (st) {
+        if (!isInfiniteDur(w)) w.curDur = Math.max(0, w.curDur - st.durCostPerSec);
+        if (isInfiniteDur(w) || w.curDur > 0) {
+          if (t === 'hunt') eg += st.rewardGold;
+          else eo += st.rewardOre;
+        }
+      }
+      if (!isInfiniteDur(w) && w.curDur <= 0) {
+        addLog(`⚠️ +${w.level} ${WEAPON_TYPES[w.type].name} 내구도 소진`, 'log-warn');
+        w.dispatch = null;
+      }
     });
     if (eg || eo) {
-      state.gold += eg; state.ore += eo;
-      document.getElementById('goldText').textContent = state.gold.toLocaleString();
-      document.getElementById('oreText').textContent = state.ore.toLocaleString();
+      state.gold += eg;
+      state.ore += eo;
+      const gEl = document.getElementById('goldText');
+      const oEl = document.getElementById('oreText');
+      if (gEl) gEl.textContent = state.gold.toLocaleString();
+      if (oEl) oEl.textContent = state.ore.toLocaleString();
       saveState();
     }
   }, 1000);
 }
-
-
-let selectedBossWeaponRef = null;
-function getActiveBossWeapon() {
-  const sel = document.getElementById('bossEquipSelect');
-  if (!sel || !sel.value || sel.value === 'main') return state.weapon;
-  return state.storage.find(w => w.id === sel.value) || state.weapon;
-}
-function renderBossEquipSelect() {
-  const sel = document.getElementById('bossEquipSelect');
-  if (!sel) return;
-  const prev = sel.value;
-  sel.innerHTML = '';
-  if (state.weapon) {
-    sel.innerHTML += `<option value="main">[장착중] +${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name} (ATK ${getWeaponAtk(state.weapon)})</option>`;
-  }
-  state.storage.forEach(w => {
-    sel.innerHTML += `<option value="${w.id}">[보관함] +${w.level} ${WEAPON_TYPES[w.type].name} (ATK ${getWeaponAtk(w)})</option>`;
-  });
-  if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
-}
-
-
-const bossLoadout = { pickaxe: null, scythe: null, axe: null, spear: null, sword: null };
 
 function getBossLoadoutWeapons() {
   const all = [];
@@ -217,6 +292,7 @@ function renderBossLoadout() {
   const grid = document.getElementById('bossLoadoutGrid');
   const totalEl = document.getElementById('bossTotalAtkText');
   if (!grid || !totalEl) return;
+
   const all = [];
   if (state.weapon) all.push({ ...state.weapon, _src: '장착' });
   state.storage.forEach(w => all.push({ ...w, _src: '보관' }));
@@ -231,7 +307,10 @@ function renderBossLoadout() {
     sel.style.cssText = 'padding:5px 8px;background:#1a1712;color:#fff;border:1px solid var(--border);font-size:0.76rem;';
     sel.innerHTML = `<option value="">${wt.emoji} ${wt.name} (미출전)</option>` +
       cands.map(w => `<option value="${w.id}" ${bossLoadout[wt.id] === w.id ? 'selected' : ''}>[${w._src}] +${w.level} ${wt.name} (${getWeaponAtk(w)})</option>`).join('');
-    sel.onchange = () => { bossLoadout[wt.id] = sel.value || null; totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`; };
+    sel.onchange = () => {
+      bossLoadout[wt.id] = sel.value || null;
+      totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
+    };
     grid.appendChild(sel);
   });
   totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
@@ -239,9 +318,12 @@ function renderBossLoadout() {
 
 function renderBossStages() {
   const wrap = document.getElementById('bossStageSelector');
-  if (!wrap) return; wrap.innerHTML = '';
+  if (!wrap) return;
+  wrap.innerHTML = '';
   BOSS_STAGES.forEach(b => {
-    const btn = document.createElement('button'), cl = state.bossStage >= b.id, lk = b.id > state.bossStage + 1;
+    const btn = document.createElement('button');
+    const cl = state.bossStage >= b.id;
+    const lk = b.id > state.bossStage + 1;
     btn.className = `boss-stage-btn ${cl ? 'cleared' : ''} ${lk ? 'locked' : ''} ${currentBossId === b.id ? 'active' : ''}`;
     btn.innerHTML = `${cl ? '✅' : '⚔️'} ST${b.id}<br/><span style="font-size:0.68rem;">${b.name}</span>`;
     if (!lk) btn.onclick = () => { currentBossId = b.id; renderBossStages(); updateBossBattleView(); };
@@ -250,84 +332,148 @@ function renderBossStages() {
 }
 
 function updateBossBattleView() {
-  const area = document.getElementById('bossBattleArea'), notice = document.getElementById('bossLockedNotice');
+  const area = document.getElementById('bossBattleArea');
+  const notice = document.getElementById('bossLockedNotice');
   if (!area || !notice) return;
   if (!state.weapon) { area.classList.add('hidden'); notice.classList.remove('hidden'); return; }
   const b = BOSS_STAGES.find(x => x.id === currentBossId);
   if (currentBossId === 10 && (state.weapon.level < 25 || WEAPON_TYPES[state.weapon.type].atkTier < 4)) {
-    area.classList.add('hidden'); notice.classList.remove('hidden');
-    notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 & 공격력 4단계 이상 무기(창, 검) 필수!</b>`; return;
+    area.classList.add('hidden');
+    notice.classList.remove('hidden');
+    notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 & 공격력 4단계 이상 무기(창, 검) 필수!</b>`;
+    return;
   }
-  area.classList.remove('hidden'); notice.classList.add('hidden');
+  area.classList.remove('hidden');
+  notice.classList.add('hidden');
   document.getElementById('bossBattleName').textContent = `STAGE ${b.id}: ${b.name} (${b.desc})`;
   document.getElementById('bossHpText').textContent = `${b.hp.toLocaleString()} / ${b.hp.toLocaleString()}`;
-  document.getElementById('playerDurText').textContent = `${Math.round(state.weapon.curDur)} / ${state.weapon.maxDur}`;
+  document.getElementById('playerDurText').textContent = formatDur(state.weapon);
 }
 
 function initBossBattle() {
   const b = BOSS_STAGES.find(x => x.id === currentBossId);
   if (!b || !state.weapon) return;
-  bossBattleActive = true; bossHp = b.hp; playerX = 400; playerY = 260; bossX = 400; bossY = 100; bossVx = 2.6;
-  warningAreas = []; bossPatternTimer = 0; document.getElementById('startBossBtn').disabled = true;
+  bossBattleActive = true;
+  bossHp = b.hp;
+  playerX = 400; playerY = 260;
+  bossX = 400; bossY = 100; bossVx = 2.6;
+  warningAreas = []; bossPatternTimer = 0;
+  document.getElementById('startBossBtn').disabled = true;
+
   const has3D = initBoss3D('boss3dWrap', currentBossId);
-  const canvas = document.getElementById('bossCanvas'), ctx = canvas ? canvas.getContext('2d') : null;
+  const canvas = document.getElementById('bossCanvas');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+
   const loop = () => {
     if (!bossBattleActive) return;
     if (keys['KeyW'] || keys['ArrowUp']) playerY = Math.max(24, playerY - playerSpeed);
     if (keys['KeyS'] || keys['ArrowDown']) playerY = Math.min(316, playerY + playerSpeed);
     if (keys['KeyA'] || keys['ArrowLeft']) playerX = Math.max(20, playerX - playerSpeed);
     if (keys['KeyD'] || keys['ArrowRight']) playerX = Math.min(780, playerX + playerSpeed);
-    bossX += bossVx; if (bossX < 60 || bossX > 740) bossVx *= -1;
+    bossX += bossVx;
+    if (bossX < 60 || bossX > 740) bossVx *= -1;
+
     if (++bossPatternTimer % 85 === 0) {
-      warningAreas.push(Math.random() < 0.5 ? { type: 'circle', x: playerX, y: playerY, r: 68, timer: 42 } : { type: 'rect', x: 0, y: bossY - 20, w: 800, h: 42, timer: 42 });
+      warningAreas.push(
+        Math.random() < 0.5
+          ? { type: 'circle', x: playerX, y: playerY, r: 68, timer: 42 }
+          : { type: 'rect', x: 0, y: bossY - 20, w: 800, h: 42, timer: 42 }
+      );
     }
+
     for (let i = warningAreas.length - 1; i >= 0; i--) {
       const wa = warningAreas[i];
       if (--wa.timer <= 0) {
-        const hit = wa.type === 'circle' ? Math.hypot(playerX - wa.x, playerY - wa.y) < wa.r : (playerX >= wa.x && playerX <= wa.x + wa.w && playerY >= wa.y && playerY <= wa.y + wa.h);
-        if (hit) { if (!isInfiniteDur(state.weapon)) state.weapon.curDur = Math.max(0, state.weapon.curDur - b.damage); playBeep(state.soundOn, 150, 0.2, 'sawtooth', 0.14); }
+        const hit = wa.type === 'circle'
+          ? Math.hypot(playerX - wa.x, playerY - wa.y) < wa.r
+          : (playerX >= wa.x && playerX <= wa.x + wa.w && playerY >= wa.y && playerY <= wa.y + wa.h);
+        if (hit && !isInfiniteDur(state.weapon)) {
+          state.weapon.curDur = Math.max(0, state.weapon.curDur - b.damage);
+          playBeep(state.soundOn, 150, 0.2, 'sawtooth', 0.14);
+        }
         warningAreas.splice(i, 1);
       }
     }
-    if (has3D) { updateBoss3D(playerX, playerY, bossX, bossPatternTimer, warningAreas); } else if (ctx) { ctx.clearRect(0, 0, canvas.width, canvas.height);
-    warningAreas.forEach(wa => { ctx.fillStyle = 'rgba(212,77,77,0.32)'; ctx.strokeStyle = '#ff6b6b'; if (wa.type === 'circle') { ctx.beginPath(); ctx.arc(wa.x, wa.y, wa.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(wa.x, wa.y, wa.w, wa.h); ctx.strokeRect(wa.x, wa.y, wa.w, wa.h); } });
-    ctx.fillStyle = '#a82222'; ctx.beginPath(); ctx.arc(bossX, bossY, 30, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#6bc4e8'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill(); }
+
+    if (has3D) {
+      updateBoss3D(playerX, playerY, bossX, bossPatternTimer, warningAreas);
+    } else if (ctx && canvas) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      warningAreas.forEach(wa => {
+        ctx.fillStyle = 'rgba(212,77,77,0.32)';
+        ctx.strokeStyle = '#ff6b6b';
+        if (wa.type === 'circle') { ctx.beginPath(); ctx.arc(wa.x, wa.y, wa.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillRect(wa.x, wa.y, wa.w, wa.h); ctx.strokeRect(wa.x, wa.y, wa.w, wa.h); }
+      });
+      ctx.fillStyle = '#a82222'; ctx.beginPath(); ctx.arc(bossX, bossY, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6bc4e8'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill();
+    }
+
     document.getElementById('bossHpFill').style.width = `${Math.max(0, (bossHp / b.hp) * 100)}%`;
     document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp)).toLocaleString()} / ${b.hp.toLocaleString()}`;
-    document.getElementById('playerDurFill').style.width = `${(state.weapon.curDur / state.weapon.maxDur) * 100}%`;
-    document.getElementById('playerDurText').textContent = `${Math.max(0, Math.round(state.weapon.curDur))} / ${state.weapon.maxDur}`;
-    if (state.weapon.curDur <= 0 || bossHp <= 0) {
-      bossBattleActive = false; document.getElementById('startBossBtn').disabled = false;
+    document.getElementById('playerDurFill').style.width = isInfiniteDur(state.weapon) ? '100%' : `${(state.weapon.curDur / state.weapon.maxDur) * 100}%`;
+    document.getElementById('playerDurText').textContent = formatDur(state.weapon);
+
+    if ((!isInfiniteDur(state.weapon) && state.weapon.curDur <= 0) || bossHp <= 0) {
+      bossBattleActive = false;
+      document.getElementById('startBossBtn').disabled = false;
       if (bossHp <= 0) {
-        state.gold += b.rewardGold; state.ore += b.rewardOre;
-        if (currentBossId > state.bossStage) { state.bossStage = currentBossId; if (b.unlockWeapon && !state.unlockedWeapons.includes(b.unlockWeapon)) state.unlockedWeapons.push(b.unlockWeapon); }
+        state.gold += b.rewardGold;
+        state.ore += b.rewardOre;
+        if (currentBossId > state.bossStage) {
+          state.bossStage = currentBossId;
+          if (b.unlockWeapon && !state.unlockedWeapons.includes(b.unlockWeapon)) state.unlockedWeapons.push(b.unlockWeapon);
+        }
         addLog(`🎉 STAGE ${currentBossId} 격파!`, 'log-ok');
         if (currentBossId === 10) alert('👑 최종 10단계 보스 격파! 엔딩 달성!');
-      } else addLog('❌ 토벌 실패 (내구도 소진)', 'log-bad');
-      saveState(); renderAll(); return;
+      } else {
+        addLog('❌ 토벌 실패 (내구도 소진)', 'log-bad');
+      }
+      saveState();
+      renderAll();
+      return;
     }
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
 
+function handleBossAttack() {
+  if (!bossBattleActive || !state.weapon || Date.now() - lastPlayerAttackTime < 150) return;
+  lastPlayerAttackTime = Date.now();
+  const dist = Math.hypot(playerX - bossX, playerY - bossY);
+  if (dist <= 280) {
+    bossHp -= getBossAttackPower();
+    if (!isInfiniteDur(state.weapon)) state.weapon.curDur = Math.max(0, state.weapon.curDur - 0.5);
+    playBeep(state.soundOn, 580, 0.08, 'triangle', 0.09);
+  } else {
+    playBeep(state.soundOn, 240, 0.05, 'sine', 0.04);
+  }
+}
+
 function renderStorage() {
-  const g = document.getElementById('storageGrid'); if (!g) return; g.innerHTML = '';
-  if (!state.storage.length) { g.innerHTML = '<div style="color:var(--muted);padding:20px;">보관함이 비어있습니다.</div>'; return; }
+  const g = document.getElementById('storageGrid');
+  if (!g) return;
+  g.innerHTML = '';
+  if (!state.storage.length) {
+    g.innerHTML = '<div style="color:var(--muted);padding:20px;">보관함이 비어있습니다.</div>';
+    return;
+  }
   state.storage.forEach(w => {
-    g.innerHTML += `<div class="storage-card"><div class="weapon-title" style="color:${weaponColor(w.level)};">+${w.level} ${WEAPON_TYPES[w.type].name}</div><div class="weapon-detail">공격 ${getWeaponAtk(w)} | 채굴 ${getWeaponMining(w)} | 내구 ${Math.round(w.curDur)}/${w.maxDur}<br/><span style="color:var(--gold);">${w.dispatch || '대기 중'}</span></div><button class="btn btn-sm btn-primary" onclick="window.retrieveToMain('${w.id}')" ${state.weapon || w.dispatch ? 'disabled' : ''}>장착</button> <button class="btn btn-sm btn-danger" onclick="window.scrapWeapon('${w.id}')" ${w.dispatch ? 'disabled' : ''}>해체</button></div>`;
+    g.innerHTML += `<div class="storage-card"><div class="weapon-title" style="color:${weaponColor(w.level)};">+${w.level} ${WEAPON_TYPES[w.type].name}</div><div class="weapon-detail">공격 ${getWeaponAtk(w)} | 채굴 ${getWeaponMining(w)} | 내구 ${formatDur(w)}<br/><span style="color:var(--gold);">${w.dispatch || '대기 중'}</span></div><button class="btn btn-sm btn-primary" onclick="window.retrieveToMain('${w.id}')" ${state.weapon || w.dispatch ? 'disabled' : ''}>장착</button> <button class="btn btn-sm btn-danger" onclick="window.scrapWeapon('${w.id}')" ${w.dispatch ? 'disabled' : ''}>해체</button></div>`;
   });
 }
 
 function renderAll() {
-  document.getElementById('goldText').textContent = state.gold.toLocaleString();
-  document.getElementById('oreText').textContent = state.ore.toLocaleString();
+  const gEl = document.getElementById('goldText');
+  const oEl = document.getElementById('oreText');
+  if (gEl) gEl.textContent = state.gold.toLocaleString();
+  if (oEl) oEl.textContent = state.ore.toLocaleString();
+
   const hofBtn = document.getElementById('addHofBtn');
   const rcBtn = document.getElementById('recraftBtn');
   const selView = document.getElementById('weaponSelectView');
 
-  // 무기가 없는데 기본 선택된 무기도 없으면 선택창 자동 오픈
   if (!state.weapon && !state.selectedWeaponType) {
     renderWeaponSelection();
     if (selView) selView.classList.remove('hidden');
@@ -342,14 +488,16 @@ function renderAll() {
     document.getElementById('weaponName').textContent = '무기를 선택해 주세요';
     document.getElementById('weaponName').style.color = 'var(--muted)';
     document.getElementById('weaponMeta').textContent = '상단 [무기 제작/변경] 버튼을 눌러 시작하세요.';
-    ['statLevel','statAtk','statMining','statDurability','statCost'].forEach(id => document.getElementById(id).textContent = '-');
+    ['statLevel','statAtk','statMining','statDurability','statCost'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = '-'; });
     document.getElementById('probBar').innerHTML = '';
-    ['enhanceBtn','protectBtn','sellBtn','storeBtn'].forEach(id => document.getElementById(id).disabled = true);
+    ['enhanceBtn','protectBtn','sellBtn','storeBtn'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
     if (hofBtn) hofBtn.classList.add('hidden');
     if (rcBtn) rcBtn.classList.add('hidden');
   } else {
     const c = WEAPON_TYPES[w.type] || WEAPON_TYPES.pickaxe;
-    const cost = getEnhanceCost(w.level, w.type), p = getProbs(w.level), pc = getProtectCost(w.level, w.type);
+    const cost = getEnhanceCost(w.level, w.type);
+    const p = getProbs(w.level);
+    const pc = getProtectCost(w.level, w.type);
     const sell = getSellPrice(w);
     document.getElementById('weaponSvgBox').innerHTML = renderWeaponSvg(w.type, w.level);
     document.getElementById('weaponName').textContent = `+${w.level} ${TIER_NAMES[w.level] || '전설'} ${c.name}`;
@@ -358,7 +506,7 @@ function renderAll() {
     document.getElementById('statLevel').textContent = `+${w.level} / +${MAX_LEVEL}`;
     document.getElementById('statAtk').textContent = getWeaponAtk(w).toLocaleString();
     document.getElementById('statMining').textContent = getWeaponMining(w).toLocaleString();
-    document.getElementById('statDurability').textContent = (w.level >= 25 ? '∞' : `${Math.round(w.curDur)} / ${w.maxDur}`);
+    document.getElementById('statDurability').textContent = formatDur(w);
     document.getElementById('statCost').textContent = `${cost.gold.toLocaleString()} G + ${cost.ore} 광석`;
     document.getElementById('probBar').innerHTML = `<span class="badge" style="color:#67d68c;">성공 ${p.succ}%</span><span class="badge">유지 ${p.stay}%</span><span class="badge" style="color:#e8c26b;">하락 ${p.down}%</span><span class="badge" style="color:#e86b6b;">파괴 ${p.brk}%</span>`;
     document.getElementById('protectBtn').textContent = state.protectOn ? `파괴 방지권 ON (+${pc.gold.toLocaleString()}G +${pc.ore} 광석)` : `파괴 방지권 OFF (+${pc.gold.toLocaleString()}G +${pc.ore} 광석)`;
@@ -370,62 +518,40 @@ function renderAll() {
     if (rcBtn) rcBtn.classList.add('hidden');
   }
 
-  renderDispatchTabs(); renderBossStages(); renderBossLoadout(); updateBossBattleView(); renderStorage(); renderHof();
+  renderDispatchTabs();
+  renderBossStages();
+  renderBossLoadout();
+  updateBossBattleView();
+  renderStorage();
+  renderHof();
 }
 
-// Event Bindings
-const sBtn = document.getElementById('startGameBtn');
-if (sBtn) sBtn.addEventListener('click', () => { playBeep(state.soundOn, 520, 0.12, 'triangle'); if (window.forceEnterGame) window.forceEnterGame(); });
+// 안전한 이벤트 바인딩
+const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
 
-const hofBtnEvt = document.getElementById('addHofBtn');
-if (hofBtnEvt) hofBtnEvt.onclick = () => {
+bind('addHofBtn', () => {
   if (!state.weapon || state.weapon.level < 15) return;
   const nick = prompt('명예의 전당에 등록할 닉네임을 입력하세요:', 'uk_god');
   if (!nick || !nick.trim()) return;
   saveHofEntry({ name: nick.trim().slice(0, 16), type: state.weapon.type, level: state.weapon.level, atk: getWeaponAtk(state.weapon), date: new Date().toISOString().slice(0, 10) });
   addLog(`🏆 명예의 전당 등록 완료! (+${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name})`, 'log-ok');
   renderHof();
-};
+});
 
-const copyHofEvt = document.getElementById('copyHofBtn');
-if (copyHofEvt) copyHofEvt.onclick = () => {
+bind('copyHofBtn', () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v3.3.1 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v3.3.3 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
-};
+});
 
-window.addEventListener('keydown', e => { if (bossBattleActive) keys[e.code] = true; });
-window.addEventListener('keyup', e => { if (bossBattleActive) keys[e.code] = false; });
-
-
-function handleBossAttack() {
-  if (!bossBattleActive || !state.weapon || Date.now() - lastPlayerAttackTime < 150) return;
-  lastPlayerAttackTime = Date.now();
-  const dist = Math.hypot(playerX - bossX, playerY - bossY);
-  if (dist <= 280) {
-    const dmg = getBossAttackPower();
-    bossHp -= dmg;
-    if (!isInfiniteDur(state.weapon)) state.weapon.curDur = Math.max(0, state.weapon.curDur - 0.5);
-    playBeep(state.soundOn, 580, 0.08, 'triangle', 0.09);
-  } else {
-    playBeep(state.soundOn, 240, 0.05, 'sine', 0.04);
-  }
-}
-
-const bCanvas = document.getElementById('bossCanvas');
-if (bCanvas) bCanvas.addEventListener('mousedown', handleBossAttack);
-const b3dWrap = document.getElementById('boss3dWrap');
-if (b3dWrap) b3dWrap.addEventListener('mousedown', handleBossAttack);
-
-document.getElementById('startBossBtn').onclick = initBossBattle;
-document.getElementById('exitBossBtn').onclick = () => { bossBattleActive = false; document.getElementById('startBossBtn').disabled = false; renderAll(); };
-document.getElementById('weaponSelectBtn').onclick = () => { document.getElementById('weaponSelectView').classList.toggle('hidden'); renderWeaponSelection(); };
-document.getElementById('closeSelectBtn').onclick = () => document.getElementById('weaponSelectView').classList.add('hidden');
-document.getElementById('enhanceBtn').onclick = doEnhance;
-document.getElementById('protectBtn').onclick = () => { state.protectOn = !state.protectOn; saveState(); renderAll(); };
-
-document.getElementById('sellBtn').onclick = () => {
+bind('startBossBtn', initBossBattle);
+bind('exitBossBtn', () => { bossBattleActive = false; disposeBoss3D(); document.getElementById('startBossBtn').disabled = false; renderAll(); });
+bind('weaponSelectBtn', () => { document.getElementById('weaponSelectView').classList.toggle('hidden'); renderWeaponSelection(); });
+bind('closeSelectBtn', () => document.getElementById('weaponSelectView').classList.add('hidden'));
+bind('enhanceBtn', doEnhance);
+bind('protectBtn', () => { state.protectOn = !state.protectOn; saveState(); renderAll(); });
+bind('sellBtn', () => {
   if (!state.weapon) return;
   const s = getSellPrice(state.weapon);
   const wName = `+${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name}`;
@@ -434,29 +560,41 @@ document.getElementById('sellBtn').onclick = () => {
   state.weapon = null;
   spawnSelectedWeapon();
   saveState(); renderAll();
-};
-
-document.getElementById('storeBtn').onclick = () => {
+});
+bind('storeBtn', () => {
   if (!state.weapon) return;
   state.storage.push({ ...state.weapon, dispatch: null });
   addLog(`📦 +${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name} 보관 완료`, 'log-ok');
   state.weapon = null;
   spawnSelectedWeapon();
   saveState(); renderAll();
-};
-
-document.getElementById('soundToggleBtn').onclick = () => {
+});
+bind('soundToggleBtn', () => {
   state.soundOn = !state.soundOn;
   document.getElementById('soundToggleBtn').textContent = state.soundOn ? 'SFX ON' : 'SFX OFF';
   saveState();
-};
-document.getElementById('resetBtn').onclick = () => { if (confirm('모든 데이터를 초기화할까요?')) { resetState(); location.reload(); } };
-document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
-  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
-  btn.classList.add('active');
-  ['enhance','hunt','mine','boss','storage','hof'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab));
+});
+bind('resetBtn', () => { if (confirm('모든 데이터를 초기화할까요?')) { resetState(); location.reload(); } });
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    ['enhance','hunt','mine','boss','storage','hof'].forEach(t => {
+      const el = document.getElementById(`tab-${t}`);
+      if (el) el.classList.toggle('hidden', t !== btn.dataset.tab);
+    });
+  };
 });
 
-loadState();
+window.addEventListener('keydown', e => { if (bossBattleActive) keys[e.code] = true; });
+window.addEventListener('keyup', e => { if (bossBattleActive) keys[e.code] = false; });
+
+const bCanvas = document.getElementById('bossCanvas');
+if (bCanvas) bCanvas.addEventListener('mousedown', handleBossAttack);
+const b3dWrap = document.getElementById('boss3dWrap');
+if (b3dWrap) b3dWrap.addEventListener('mousedown', handleBossAttack);
+
+loadStateSafe();
 startDispatchTimer();
 renderAll();
