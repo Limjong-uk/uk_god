@@ -1982,6 +1982,24 @@ button {
     gap: 12px;
     margin-top: 14px;
   }
+  .mobile-battle-controls,
+  .mobile-battle-controls * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #mobileAttackBtn {
+    touch-action: manipulation;
+  }
+  .dpad svg {
+    display: block;
+    margin: auto;
+    pointer-events: none;
+  }
+  .dpad button:active {
+    background: #496467;
+  }
   .dpad {
     display: grid;
     grid-template-columns: repeat(3, 38px);

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>전설의 대장간 v1.2.0 — uk_god</title>
-    <link rel="stylesheet" href="./css/style.css?v=12030" />
+    <link rel="stylesheet" href="./css/style.css?v=12030&fix=touch1" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   </head>
   <body>
@@ -402,10 +402,26 @@
             ></canvas>
             <div class="mobile-battle-controls">
               <div class="dpad">
-                <button data-move="KeyW" aria-label="앞으로 이동">↑</button
-                ><button data-move="KeyA" aria-label="왼쪽 이동">←</button
-                ><button data-move="KeyS" aria-label="뒤로 이동">↓</button
-                ><button data-move="KeyD" aria-label="오른쪽 이동">→</button>
+                <button type="button" data-move="KeyW" aria-label="앞으로 이동">
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path transform="rotate(0 12 12)" d="M12 21V3M5 10l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button type="button" data-move="KeyA" aria-label="왼쪽 이동">
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path transform="rotate(-90 12 12)" d="M12 21V3M5 10l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button type="button" data-move="KeyS" aria-label="뒤로 이동">
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path transform="rotate(180 12 12)" d="M12 21V3M5 10l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <button type="button" data-move="KeyD" aria-label="오른쪽 이동">
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path transform="rotate(90 12 12)" d="M12 21V3M5 10l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
               </div>
               <button class="btn btn-primary" id="mobileAttackBtn">
                 공격 ⚔
