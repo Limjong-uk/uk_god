@@ -41,6 +41,7 @@ function renderWeaponSelection() {
       card.onclick = () => {
         if (state.weapon) return showStageToast('기존 무기를 판매/보관/파괴 후 제작하세요');
         const maxD = Math.round(w.baseDur * w.durMult);
+        state.selectedWeaponType = w.id;
         state.weapon = { id: 'W_' + Date.now(), type: w.id, level: 0, curDur: maxD, maxDur: maxD };
         state.protectOn = false;
         document.getElementById('weaponSelectView').classList.add('hidden');
@@ -238,7 +239,7 @@ function renderStorage() {
 function renderAll() {
   document.getElementById('goldText').textContent = state.gold.toLocaleString();
   document.getElementById('oreText').textContent = state.ore.toLocaleString();
-  document.getElementById('bossStageText').textContent = `${state.bossStage}/10`;
+  const bsEl = document.getElementById('bossStageText'); if (bsEl) bsEl.textContent = `${state.bossStage}/10`;
   const w = state.weapon, hofBtn = document.getElementById('addHofBtn');
   if (!w) {
     document.getElementById('weaponSvgBox').innerHTML = `<div style="font-size:3rem;color:var(--muted);">⚒️</div>`;
@@ -249,6 +250,12 @@ function renderAll() {
     document.getElementById('probBar').innerHTML = '';
     ['enhanceBtn','protectBtn','sellBtn','storeBtn'].forEach(id => document.getElementById(id).disabled = true);
     hofBtn.classList.add('hidden');
+    const rcBtn = document.getElementById('recraftBtn');
+    if (rcBtn) {
+      const stType = WEAPON_TYPES[state.selectedWeaponType] || WEAPON_TYPES.pickaxe;
+      rcBtn.textContent = `[${stType.name}] 다시 제작`;
+      rcBtn.classList.remove('hidden');
+    }
   } else {
     const c = WEAPON_TYPES[w.type], cost = getEnhanceCost(w.level, w.type), p = getProbs(w.level), pc = getProtectCost(w.level, w.type);
     document.getElementById('weaponSvgBox').innerHTML = renderWeaponSvg(w.type, w.level);
@@ -265,6 +272,8 @@ function renderAll() {
     ['enhanceBtn','protectBtn'].forEach(id => document.getElementById(id).disabled = w.level >= MAX_LEVEL);
     ['sellBtn','storeBtn'].forEach(id => document.getElementById(id).disabled = false);
     hofBtn.classList.toggle('hidden', w.level < 15);
+    const rcBtn = document.getElementById('recraftBtn');
+    if (rcBtn) rcBtn.classList.add('hidden');
   }
   renderDispatchTabs(); renderBossStages(); updateBossBattleView(); renderStorage(); renderHof();
 }
@@ -320,5 +329,18 @@ document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
   btn.classList.add('active');
   ['enhance','hunt','mine','boss','storage','hof'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab));
 });
+
+
+const rcBtnEvt = document.getElementById('recraftBtn');
+if (rcBtnEvt) rcBtnEvt.onclick = () => {
+  if (state.weapon) return;
+  const t = WEAPON_TYPES[state.selectedWeaponType] || WEAPON_TYPES.pickaxe;
+  const maxD = Math.round(t.baseDur * t.durMult);
+  state.weapon = { id: 'W_' + Date.now(), type: t.id, level: 0, curDur: maxD, maxDur: maxD };
+  state.protectOn = false;
+  saveState();
+  addLog(`⚔️ [${t.name}] 재제작 완료!`, 'log-ok');
+  renderAll();
+};
 
 loadState(); startDispatchTimer(); renderAll();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>전설의 대장간 v3.1.0 — uk_god</title>
+  <title>전설의 대장간 v3.2.0 — uk_god</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="title-content">
       <div class="title-badge">DARK FANTASY FORGE RPG</div>
       <h1 class="title-logo">전설의 대장간</h1>
-      <div class="title-sub">VER 3.1.0</div>
+      <div class="title-sub">VER 3.2.0</div>
       <div class="title-creator">제작자 <span>uk_god</span></div>
       <button type="button" class="start-game-btn" id="startGameBtn" onclick="window.enterGame && window.enterGame()">게임 시작하기</button>
     </div>
@@ -24,12 +24,39 @@
     <header class="game-hud">
       <div class="hud-left">
         <div class="hud-title">전설의 대장간</div>
-        <div class="hud-ver">v3.1.0 · by uk_god</div>
+        <div class="hud-ver">v3.2.0 · by uk_god</div>
       </div>
       <div class="hud-resources">
-        <div class="res-box gold"><span class="res-label">GOLD</span> <span id="goldText">1,000</span></div>
-        <div class="res-box ore"><span class="res-label">ORE</span> <span id="oreText">50</span></div>
-        <div class="res-box boss"><span class="res-label">BOSS</span> <span id="bossStageText">0/10</span></div>
+        <div class="res-box gold" title="골드">
+          <svg class="res-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <radialGradient id="coinGrad" cx="35%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#fff3b0"/>
+                <stop offset="55%" stop-color="#e5b95c"/>
+                <stop offset="100%" stop-color="#9e6d16"/>
+              </radialGradient>
+            </defs>
+            <circle cx="12" cy="12" r="10" fill="url(#coinGrad)" stroke="#6e480a" stroke-width="1.5"/>
+            <circle cx="12" cy="12" r="7" fill="none" stroke="#fff3b0" stroke-width="1" opacity="0.7"/>
+            <text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="900" fill="#5e3d07">G</text>
+          </svg>
+          <span id="goldText">1,000</span>
+        </div>
+        <div class="res-box ore" title="광석">
+          <svg class="res-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <linearGradient id="oreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#b8eaff"/>
+                <stop offset="50%" stop-color="#3fa2d6"/>
+                <stop offset="100%" stop-color="#194f78"/>
+              </linearGradient>
+            </defs>
+            <polygon points="12,2 20,8 17,20 7,20 4,8" fill="url(#oreGrad)" stroke="#0d2c45" stroke-width="1.4"/>
+            <polygon points="12,2 16,9 12,15 8,9" fill="#e0f7ff" opacity="0.55"/>
+            <line x1="12" y1="15" x2="12" y2="20" stroke="#0d2c45" stroke-width="1"/>
+          </svg>
+          <span id="oreText">50</span>
+        </div>
       </div>
       <div class="hud-actions">
         <button class="btn btn-sm btn-accent" id="weaponSelectBtn">무기 제작/변경</button>
@@ -87,6 +114,7 @@
 
             <div class="action-stack">
               <button class="btn btn-primary btn-full" id="enhanceBtn">강화하기</button>
+              <button class="btn btn-gold btn-full hidden" id="recraftBtn">선택한 무기 다시 제작</button>
               <button class="btn btn-hof btn-full hidden" id="addHofBtn">🏆 명예의 전당에 추가하기 (+15강 달성!)</button>
               <button class="btn" id="protectBtn">파괴 방지권 OFF</button>
               <div class="btn-group">

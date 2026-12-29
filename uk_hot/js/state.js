@@ -2,7 +2,7 @@ import { SAVE_KEY, HOF_KEY, WEAPON_TYPES } from './config.js';
 
 export const state = {
   gold: 1000, ore: 50, weapon: null,
-  unlockedWeapons: ['pickaxe'], bossStage: 0,
+  unlockedWeapons: ['pickaxe'], selectedWeaponType: 'pickaxe', bossStage: 0,
   protectOn: false, storage: [], soundOn: true
 };
 
@@ -14,6 +14,7 @@ export function loadState() {
       Object.assign(state, JSON.parse(raw));
       if (!state.unlockedWeapons) state.unlockedWeapons = ['pickaxe'];
       if (!state.storage) state.storage = [];
+      if (!state.selectedWeaponType) state.selectedWeaponType = 'pickaxe';
     }
   } catch (e) {}
 }

@@ -58,9 +58,19 @@ export function getProtectCost(level, typeId) {
 
 export function getSellPrice(w) {
   if (!w) return { gold: 0, ore: 0 };
+  // 해당 강화 단계까지 소모된 누적 비용을 기준으로 이득이 남도록 보정
+  let totalGold = 40;
+  let totalOre = 2;
+  for (let i = 0; i < w.level; i++) {
+    const c = getEnhanceCost(i, w.type);
+    totalGold += c.gold;
+    totalOre += c.ore;
+  }
+  const profitMultG = w.level >= 1 ? 1.18 : 1.0;
+  const profitMultO = w.level >= 1 ? 1.12 : 1.0;
   return {
-    gold: Math.round(35 * Math.pow(1.42, w.level)),
-    ore: Math.round(2 * Math.pow(1.34, w.level))
+    gold: Math.round(totalGold * profitMultG),
+    ore: Math.round(totalOre * profitMultO)
   };
 }
 
