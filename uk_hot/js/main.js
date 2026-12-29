@@ -425,6 +425,14 @@ function initBossBattle() {
           if (b.unlockWeapon && !state.unlockedWeapons.includes(b.unlockWeapon)) state.unlockedWeapons.push(b.unlockWeapon);
         }
         addLog(`🎉 STAGE ${currentBossId} 격파!`, 'log-ok');
+        const cm = document.getElementById('bossClearModal');
+        if (cm) {
+          const ct = document.getElementById('bossClearTitle');
+          const cd = document.getElementById('bossClearDesc');
+          if (ct) ct.textContent = `STAGE ${currentBossId} CLEAR!`;
+          if (cd) cd.innerHTML = `<b>${b.name}</b> 처치 완료!<br/>보상: +${b.rewardGold.toLocaleString()}G / +${b.rewardOre.toLocaleString()} 광석` + (b.unlockWeapon ? `<br/><span style="color:#67d68c;">🎉 신규 무기 [${WEAPON_TYPES[b.unlockWeapon].name}] 해금!</span>` : '');
+          cm.classList.remove('hidden');
+        }
         if (currentBossId === 10) alert('👑 최종 10단계 보스 격파! 엔딩 달성!');
       } else {
         addLog('❌ 토벌 실패 (내구도 소진)', 'log-bad');
@@ -541,7 +549,7 @@ bind('addHofBtn', () => {
 bind('copyHofBtn', () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v1.0.0 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v1.0.1 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 });
 
@@ -598,3 +606,6 @@ if (b3dWrap) b3dWrap.addEventListener('mousedown', handleBossAttack);
 loadStateSafe();
 startDispatchTimer();
 renderAll();
+
+const cbmBtn = document.getElementById('closeBossClearBtn');
+if (cbmBtn) cbmBtn.onclick = () => document.getElementById('bossClearModal').classList.add('hidden');
