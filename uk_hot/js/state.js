@@ -3,7 +3,7 @@ import {
   HOF_KEY,
   WEAPON_TYPES,
   HOF_API_URL,
-} from "./config.js?v=110";
+} from "./config.js?v=120";
 
 export const state = {
   gold: 1000,

@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const path = require("node:path");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
-const out = path.resolve(__dirname, "../../artifacts/forge-v1.1");
+const out = path.resolve(__dirname, "../../artifacts/forge-v1.2");
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
@@ -31,13 +31,13 @@ fs.mkdirSync(out, { recursive: true });
   });
   const read = () =>
     page.evaluate(async () =>
-      JSON.parse(JSON.stringify((await import("./js/state.js?v=110")).state)),
+      JSON.parse(JSON.stringify((await import("./js/state.js?v=120")).state)),
     );
   await page.goto(process.env.TEST_BASE_URL || "http://127.0.0.1:8123/uk_hot/");
   await page.locator("#startGameBtn").click();
   await page.locator(".weapon-sel-card:not(.locked)").click();
   await page.evaluate(async () => {
-    const { state, saveState } = await import("./js/state.js?v=110");
+    const { state, saveState } = await import("./js/state.js?v=120");
     Object.assign(state, {
       gold: 1000000,
       ore: 100000,
@@ -130,7 +130,7 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal(await page.locator("#boss3dWrap canvas").count(), 0);
   // Test zero stock ON blocks before spending, then OFF permits an ordinary failure.
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=110");
+    const { state } = await import("./js/state.js?v=120");
     state.tickets.destroy = 0;
   });
   await page.locator('[data-tab="enhance"]').click();
@@ -147,7 +147,7 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal((await read()).weapon.level, 0);
   // Every weapon/tier has valid XML, and its DOM paint-server references exist.
   const artwork = await page.evaluate(async () => {
-    const { renderWeaponSvg } = await import("./js/graphics.js?v=110");
+    const { renderWeaponSvg } = await import("./js/graphics.js?v=120");
     let count = 0;
     for (const type of ["pickaxe", "sword", "spear", "scythe", "axe"])
       for (let level = 0; level <= 25; level++) {
@@ -163,7 +163,7 @@ fs.mkdirSync(out, { recursive: true });
   });
   assert.equal(artwork, 130);
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=110");
+    const { state } = await import("./js/state.js?v=120");
     state.weapon = {
       id: "preview",
       type: "sword",
@@ -200,6 +200,10 @@ fs.mkdirSync(out, { recursive: true });
   await page.screenshot({ path: out + "/shop-mobile.png", fullPage: true });
   await page.locator('[data-tab="boss"]').click();
   await page.screenshot({ path: out + "/boss-mobile.png", fullPage: true });
+  await page.evaluate(async () => {
+    const { saveState } = await import("./js/state.js?v=120");
+    saveState();
+  });
   await page.route("**/three.min.js", (r) =>
     r.fulfill({
       status: 200,

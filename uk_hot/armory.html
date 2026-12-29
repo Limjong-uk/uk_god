@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>전설의 대장간 · 무기 도감</title>
+  <style>
+    body {
+      background: #0e121a;
+      color: #f6e5c4;
+      font: 15px system-ui;
+      max-width: 1250px;
+      margin: auto;
+      padding: 24px;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    button,
+    a {
+      background: #222c39;
+      color: inherit;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button[aria-pressed="true"] {
+      background: #efbc78;
+      color: #161821;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 44%), 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+    article {
+      text-align: center;
+      padding: 8px 0 17px;
+      background: radial-gradient(circle at 50% 40%, #243248, #131922 72%);
+      border: 1px solid #303e51;
+      border-radius: 9px;
+    }
+    svg {
+      width: 100%;
+    }
+    h1 {
+      font-size: 23px;
+    }
+  </style>
+  <h1>전설의 대장간 · 무기 도감</h1>
+  <nav><a href="./">← 게임</a></nav>
+  <main></main>
+  <script type="module">
+    import { WEAPON_TYPES, TIER_NAMES } from "./js/config.js?v=120";
+    import { renderWeaponSvg, weaponColor } from "./js/graphics.js?v=120";
+    for (const w of Object.values(WEAPON_TYPES)) {
+      const button = document.createElement("button");
+      button.textContent = w.name;
+      button.onclick = () => {
+        document
+          .querySelectorAll("button")
+          .forEach((el) => el.setAttribute("aria-pressed", el === button));
+        document.querySelector("main").innerHTML = TIER_NAMES.map(
+          (name, i) =>
+            `<article style="color:${weaponColor(i)}">${renderWeaponSvg(w.id, i)}+${i} ${name} ${w.name}</article>`,
+        ).join("");
+      };
+      document.querySelector("nav").append(button);
+      if (w.id === "sword") button.click();
+    }
+  </script>
+</html>

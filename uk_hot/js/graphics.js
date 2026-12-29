@@ -1,3 +1,4 @@
+import { TIER_NAMES } from "./config.js?v=120";
 let serial = 0;
 export const WEAPON_GRADES = [
   "거친 철",
@@ -11,11 +12,113 @@ export function weaponGrade(level) {
   return Math.min(5, Math.floor(Math.max(0, level) / 5));
 }
 export function weaponColor(level) {
-  return ["#a1aaa8", "#b7c9ce", "#7ebfc5", "#b2a4de", "#e5a274", "#f0d795"][
-    weaponGrade(level)
-  ];
+  return "#936348 #889396 #bed1d9 #ffa67c #b9d3ef #edffff #ed9852 #e9f8ff #7bfbbe #49caff #ff493a #ffe54c #86f8ff #a468ff #fff0a2 #ff6541 #74daff #c895ff #47ffda #ffa939 #fff4ad #e276ff #ff9859 #fff6cf #71edff #ffdc77".split(
+    " ",
+  )[level];
 }
-
+// Profiles are drawn from the socket outward, then mirrored across the haft.
+const profiles = [
+  "",
+  "M0 -6H13V6H0Z",
+  "M0 -9L17 -5V4L0 9Z",
+  "M0 0L18 -12L14 0L18 12Z",
+  "M0 -10L24 -6L17 0L24 6L0 10Z",
+  "M0 5Q24 0 31 -24L20 4L0 11Z",
+  "M0 -7H15L22 -17L27 -5L15 9H0Z",
+  "M0 4Q33 5 30 -27Q44 7 0 12Z",
+  "M0 8L30 13L24 0L32 -13L18 -8L14 0L0 -8Z",
+  "M0 9L20 -4L34 -34L29 -4L14 9Z",
+  "M0 9Q30 12 36 -18Q23 -6 28 -44Q18 -27 17 -11L12 -21Z",
+  "M0 7L38 -15L24 -16L42 -49L9 -13L22 -12Z",
+  "M0 7L25 4L44 -30L25 -19L20 -53L11 -12Z",
+  "M0 5Q44 24 42 -34L28 -9Q19 -4 24 -40L5 -7Z",
+  "M0 13L46 -9L43 -21L28 -14L25 -34L17 -12L0 -19Z",
+  "M0 9L32 5L26 -5L46 -16L30 -18L41 -48L15 -25L19 -16Z",
+  "M0 6Q33 11 50 -12L33 -8L54 -31L32 -21L48 -51Q18 -32 0 6Z",
+  "M0 6Q54 21 47 -36Q35 1 13 -7L27 -33L9 -19Z",
+  "M0 10Q52 -9 32 -57Q34 -29 17 -21Q2 -15 18 -2Z",
+  "M0 12L49 -9L48 -33L33 -17L24 -50L13 -18L0 -27Z",
+  "M0 10L56 -24L34 -20L29 -63L14 -25L4 -30Z",
+  "M0 10L49 -2L26 -6L51 -47L8 -19L32 -18Z",
+  "M0 12L65 -17L38 -18L53 -49L27 -30L23 -68L9 -12Z",
+  "M0 12Q49 8 58 -30L37 -16L43 -56L20 -29L14 -61L9 -12Z",
+  "M0 4C49 -57 74 26 31 14C10 9 12 -20 0 -6L0 4M18 -2C43 16 55 -8 37 -11Q27 -12 18 -2Z",
+  "M0 16L64 -12L43 -15L61 -40L33 -29L40 -72L19 -39L11 -64L5 -19Z",
+];
+function evolution(type, n, c, metal, trim) {
+  if (!n) return ["", ""];
+  const [x, y, scale] = {
+    sword: [150, 182, 1],
+    spear: [150, 98, 0.8],
+    axe: [153, 80, 0.79],
+    pickaxe: [151, 72, 0.71],
+    scythe: [150, 72, 0.76],
+  }[type];
+  const sides = (fn) => [1, -1].map(fn).join("");
+  const repeat = (k, fn) => Array.from({ length: k }, (_, i) => fn(i)).join("");
+  const gem = (x, y, r) =>
+    `<g transform="translate(${x} ${y}) scale(${r})"><path d="M0 -1.5L1 0 0 1.5 -1 0Z" fill="${c}" stroke="#ffeabc" stroke-width=".12"/><path d="M0 -1.4V.2L-.87 0Z" fill="white" opacity=".8"/><path d="M0 .2L.95 0 0 1.4Z" fill="#111333" opacity=".6"/></g>`;
+  const alloy = n < 6 ? metal : trim;
+  const wings = sides(
+    (s) =>
+      `<g transform="scale(${s} 1)"><path d="${profiles[n]}" fill="${alloy}" fill-rule="evenodd" stroke="#151222" stroke-width="2"/><path d="${profiles[n]}" transform="scale(.85 .79)" fill="#192132" fill-rule="evenodd" stroke="${c}" stroke-width="1.4"/><path d="${profiles[n]}" transform="scale(.69 .52)" fill="${metal}" fill-rule="evenodd"/>${n > 9 ? gem(14, -6, 3) : ""}</g>`,
+  );
+  const hilt = `<g transform="translate(${x} ${y}) scale(${scale})">${wings}${n >= 6 ? `<path d="M0 -20L13 -4L9 11L0 21L-9 11L-13 -4Z" fill="#161b2d" stroke="${trim}" stroke-width="3"/>${gem(0, 0, 7)}` : gem(0, 0, 3)}</g>`;
+  const orbit = (r, a, tilt) =>
+    `<g transform="rotate(${tilt} 150 150)"><ellipse cx="150" cy="150" rx="${r}" ry="${a}" fill="none" stroke="${c}" stroke-width="1.3" opacity=".7"/>${gem(150 + r, 150, 4)}${gem(150 - r, 150, 4)}</g>`;
+  let sky = "";
+  if (n >= 10) {
+    const motifs = [
+      "M0 0Q-22 -19 2 -45Q-4 -23 9 -21L14 -31Q19 -10 0 0",
+      "M0 0L17 -29L6 -27L18 -53L-9 -19L2 -21Z",
+      "M0 0V-35M-10 -25L0 -17L10 -25M-8 -34L0 -26L8 -34",
+      "M0 0Q-27 -24 10 -49Q-8 -19 13 -15Z",
+      "M-4 0V-16H-13V-22H-4V-34H4V-22H13V-16H4V0Z",
+      "M0 0L-15 -43L6 -30L13 -40L10 -13Z",
+      "M0 0Q-17 -25 11 -42Q18 -16 0 0",
+      "M0 0L-3 -15L-14 -19L-3 -22L0 -37L3 -22L14 -19L3 -15Z",
+      "M0 0C-27 -17 9 -24 6 -44C30 -7 0 -17 0 0",
+      "M0 0L-14 -32L-5 -24L0 -47L5 -24L14 -32Z",
+      "M0 0L-9 -16L0 -38L9 -16Z",
+      "M-12 -2L8 -38L13 -29L-4 -2Z",
+      "M0 0L-7 -20L0 -59L7 -20Z",
+      "M0 0Q-20 -19 0 -42Q20 -19 0 0M0 -8L5 -21L0 -31L-5 -21Z",
+      "M0 -2C-35 -48 35 -48 0 -2C-35 37 35 37 0 -2",
+      "M0 0L-5 -24L-18 -26L-5 -30L0 -54L5 -30L18 -26L5 -24Z",
+    ];
+    const count = [7, 5, 6, 9, 4, 8, 10, 11, 5, 6, 12, 8, 16, 10, 4, 12][
+      n - 10
+    ];
+    sky = repeat(
+      count,
+      (i) =>
+        `<path d="${motifs[n - 10]}" transform="rotate(${(i * 360) / count + n * 7} 150 150) translate(150 ${n === 24 ? 55 : 65 + (i % 3) * 6}) scale(${i % 2 ? 0.72 : 1})" fill="${[12, 24].includes(n) ? "none" : c}" fill-rule="evenodd" fill-opacity=".23" stroke="${c}" stroke-opacity=".75" stroke-width="1.5"/>`,
+    );
+    if ([13, 14, 17, 19, 20, 21, 23, 25].includes(n))
+      sky += orbit(108, n === 17 ? 37 : 108, 25);
+    if (n >= 21) sky += orbit(132, 43, -36) + orbit(124, 32, 55);
+    if (n === 25)
+      sky +=
+        orbit(129, 129, 0) +
+        repeat(
+          60,
+          (i) =>
+            `<path transform="rotate(${6 * i} 150 150)" d="M150 22v${i % 5 ? 4 : 12}" stroke="#fff6c4"/>`,
+        );
+  }
+  const wrap =
+    type === "sword"
+      ? ""
+      : `<g transform="translate(150 142) rotate(${type === "scythe" ? -4 : 1})">${repeat(Math.floor(n / 3), (i) => `<path d="M-6 ${i * 7 - 35}l6 4 6-4v4l-6 4-6-4Z" fill="${i % 2 ? c : trim}"/>`)}</g>`;
+  const spine =
+    type === "sword" && n >= 8
+      ? sides(
+          (s) =>
+            `<g transform="translate(150 175) scale(${s} 1)"><path d="M3 0L9 -${n * 4}L13 -39L${12 + n * 0.64} -${n * 3}L16 -12L8 0Z" fill="${metal}" stroke="${c}" stroke-width="1"/><path d="M5 0L10 -${n * 3.4}L11 -15Z" fill="#122034"/>${repeat(Math.floor(n / 6), (i) => gem(8, -15 - i * 12, 2))}</g>`,
+        )
+      : "";
+  return [sky, wrap + spine + hilt];
+}
 // Each instance gets its own paint servers, including thumbnails of identical weapons.
 export function renderWeaponSvg(type, level = 0) {
   const tier = weaponGrade(level),
@@ -35,16 +138,17 @@ export function renderWeaponSvg(type, level = 0) {
     ["#131e26", "#3d5967", "#9ab3bd", "#213943", "#526b75", "#131d25"],
     ["#67513a", "#cfb984", "#fff0ba", "#9b855a", "#e4d5ae", "#4a4235"],
   ][tier];
-  const swordTip = 34 - tier * 3.8;
-  const spearTip = 28 - tier * 3.6;
-  const pickLeft = 78 - tier * 4,
-    pickRight = 223 + tier * 4;
-  const scytheTip = 49 - tier * 5,
-    scytheDrop = 142 + tier * 5;
-  const axeEdgeX = 204 + tier * 3,
+  const [sky, detail] = evolution(type, level, accent, steel, gold);
+  const swordTip = 35 - level * 0.83;
+  const spearTip = 30 - level * 0.82;
+  const pickLeft = 78 - level * 0.8,
+    pickRight = 223 + level * 0.8;
+  const scytheTip = 49 - level,
+    scytheDrop = 142 + level;
+  const axeEdgeX = 204 + level * 0.6,
     axeEdgeY = 40 - tier * 1.6;
   const axeBottomX = 217 + tier * 2,
-    axeBottomY = 113 + tier * 3;
+    axeBottomY = 113 + level * 0.6;
 
   const binding = (x, y, n, width = 12) =>
     Array.from(
@@ -67,7 +171,7 @@ export function renderWeaponSvg(type, level = 0) {
       ? `<path d="M150 183l4 5-4 5-4-5z" fill="${accent}" stroke="#f0d795" stroke-width=".8"/>`
       : "";
   const fuller = `<path d="M150 44V169" stroke="${tier > 3 ? accent : "#667c86"}" stroke-width="${tier > 3 ? 1.6 : 1}" opacity=".85"/>`;
-  const bladeWidth = 9 + tier * 1.3;
+  const bladeWidth = 8 + level * 0.36;
   const shapes = {
     sword: `<path d="M150 ${swordTip} L${150 + bladeWidth} 49 L${150 + bladeWidth - 2} 177 L${150 - bladeWidth + 2} 177 L${150 - bladeWidth} 49Z" fill="${steel}" stroke="${outline}"/>
       <path d="M150 ${swordTip + 1}V177H${150 - bladeWidth + 2}L${150 - bladeWidth} 49Z" fill="#e5f0f2" opacity=".23"/>
@@ -112,17 +216,18 @@ export function renderWeaponSvg(type, level = 0) {
     tier >= 4
       ? `<path d="M150 122l3 4-3 4-3-4zM150 137l3 4-3 4-3-4z" fill="${accent}" opacity=".8"/>`
       : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="${type} +${level} · ${WEAPON_GRADES[tier]}" class="weapon-art" style="--weapon-accent:${accent}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="${type} +${level} · ${TIER_NAMES[level]}" class="weapon-art" style="--weapon-accent:${accent}">
     <defs>
       <linearGradient id="${id}-steel">${metalStops.map((color, i) => `<stop offset="${[0, 0.27, 0.47, 0.5, 0.78, 1][i]}" stop-color="${color}"/>`).join("")}</linearGradient>
       <linearGradient id="${id}-gold" x2=".8" y2="1"><stop stop-color="#f6e4b3"/><stop offset=".35" stop-color="#b99452"/><stop offset=".65" stop-color="#e5c785"/><stop offset="1" stop-color="#674c2b"/></linearGradient>
       <linearGradient id="${id}-wood"><stop stop-color="#291e18"/><stop offset=".35" stop-color="#856044"/><stop offset=".6" stop-color="#59402e"/><stop offset="1" stop-color="#221e1b"/></linearGradient>
       <linearGradient id="${id}-leather"><stop stop-color="#171d20"/><stop offset=".45" stop-color="${tier >= 3 ? "#51403f" : "#654536"}"/><stop offset="1" stop-color="#201e1d"/></linearGradient>
-      <radialGradient id="${id}-aura"><stop stop-color="${accent}" stop-opacity="${tier > 2 ? ".16" : ".05"}"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-aura"><stop stop-color="${accent}" stop-opacity="${tier > 2 ? ".38" : ".10"}"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
     </defs>
     <ellipse cx="150" cy="156" rx="128" ry="135" fill="${paint("aura")}"/>
+    ${sky}
     ${tier === 5 ? `<circle cx="150" cy="151" r="116" fill="none" stroke="${accent}" opacity=".2" stroke-width=".6"/><path d="M150 29v9m0 227v9M29 151h9m227 0h9" stroke="${accent}" opacity=".5"/>` : ""}
-    <g transform="rotate(${type === "scythe" ? 20 : 32} 150 150)" style="filter:drop-shadow(6px 9px 4px #0009)">${shapes[type] || shapes.pickaxe}${["sword", "spear"].includes(type) ? scratches + runes : ""}</g>
+    <g transform="rotate(${type === "scythe" ? 20 : 32} 150 150)" style="filter:drop-shadow(3px 5px 3px #000b) drop-shadow(0 0 ${level >= 10 ? 4 : 0}px ${accent}66)">${shapes[type] || shapes.pickaxe}${["sword", "spear"].includes(type) ? scratches + runes : ""}${detail}</g>
     ${tier === 5 ? `<g fill="#f6e6b6"><path d="M83 74l1-5 1 5 5 1-5 1-1 5-1-5-5-1z"/><circle cx="221" cy="173" r="1"/><circle cx="83" cy="215" r="1.2"/></g>` : ""}
   </svg>`;
 }

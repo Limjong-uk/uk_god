@@ -1,4 +1,4 @@
-import { MAX_LEVEL, getEnhanceCost, getProbs } from "./config.js?v=110";
+import { MAX_LEVEL, getEnhanceCost, getProbs } from "./config.js?v=120";
 
 export const SHOP_ITEMS = {
   destroy: {

@@ -29,16 +29,16 @@ export const MINE_STAGES = [
 ];
 
 export const BOSS_STAGES = [
-  { id: 1, name: '거대 점박이 슬라임', hp: 12000, damage: 8, unlockWeapon: null, rewardGold: 1500, rewardOre: 80, desc: '기본 보스' },
-  { id: 2, name: '고블린 대장 스카', hp: 12000, damage: 14, unlockWeapon: 'scythe', rewardGold: 4000, rewardOre: 200, desc: '격파 시 [낫] 해금' },
-  { id: 3, name: '동굴 군주 거미', hp: 12000, damage: 22, unlockWeapon: null, rewardGold: 11000, rewardOre: 500, desc: '독침 패턴' },
-  { id: 4, name: '용암 거수 마그마스', hp: 35000, damage: 35, unlockWeapon: 'axe', rewardGold: 28000, rewardOre: 1200, desc: '격파 시 [도끼] 해금' },
-  { id: 5, name: '서리 서약의 기사', hp: 110000, damage: 55, unlockWeapon: null, rewardGold: 65000, rewardOre: 3000, desc: '얼음 폭풍' },
-  { id: 6, name: '심연의 집행자', hp: 380000, damage: 90, unlockWeapon: 'spear', rewardGold: 150000, rewardOre: 7000, desc: '격파 시 [창] 해금' },
-  { id: 7, name: '타락한 드래곤 아자젤', hp: 1300000, damage: 150, unlockWeapon: null, rewardGold: 380000, rewardOre: 18000, desc: '화염 브레스' },
-  { id: 8, name: '황혼의 군주 발록', hp: 4800000, damage: 260, unlockWeapon: 'sword', rewardGold: 950000, rewardOre: 45000, desc: '격파 시 [검] 해금' },
-  { id: 9, name: '신계의 심판자 메타트론', hp: 22000000, damage: 500, unlockWeapon: null, rewardGold: 2600000, rewardOre: 140000, desc: '최종 전초전' },
-  { id: 10, name: '공허의 창조신 데미우르고스', hp: 120000000, damage: 1200, unlockWeapon: null, rewardGold: 12000000, rewardOre: 600000, desc: '+25강 공격력 4단계 이상 필수' }
+  { id: 1, name: '거대 점박이 슬라임', hp: 26000, minLevel: 8, unlockWeapon: null, rewardGold: 1500, rewardOre: 80, desc: '점액 폭발' },
+  { id: 2, name: '고블린 대장 스카', hp: 68000, minLevel: 11, unlockWeapon: 'scythe', rewardGold: 4000, rewardOre: 200, desc: '격파 시 [낫] 해금' },
+  { id: 3, name: '동굴 군주 거미', hp: 265000, minLevel: 13, unlockWeapon: null, rewardGold: 11000, rewardOre: 500, desc: '독침 패턴' },
+  { id: 4, name: '용암 거수 마그마스', hp: 510000, minLevel: 15, unlockWeapon: 'axe', rewardGold: 28000, rewardOre: 1200, desc: '격파 시 [도끼] 해금' },
+  { id: 5, name: '서리 서약의 기사', hp: 1850000, minLevel: 16, unlockWeapon: null, rewardGold: 65000, rewardOre: 3000, desc: '얼음 폭풍' },
+  { id: 6, name: '심연의 집행자', hp: 3500000, minLevel: 18, unlockWeapon: 'spear', rewardGold: 150000, rewardOre: 7000, desc: '격파 시 [창] 해금' },
+  { id: 7, name: '타락한 드래곤 아자젤', hp: 15600000, minLevel: 19, unlockWeapon: null, rewardGold: 380000, rewardOre: 18000, desc: '화염 브레스' },
+  { id: 8, name: '황혼의 군주 발록', hp: 22000000, minLevel: 20, unlockWeapon: 'sword', rewardGold: 950000, rewardOre: 45000, desc: '격파 시 [검] 해금' },
+  { id: 9, name: '신계의 심판자 메타트론', hp: 105000000, minLevel: 22, unlockWeapon: null, rewardGold: 2600000, rewardOre: 140000, desc: '최종 전초전' },
+  { id: 10, name: '공허의 창조신 데미우르고스', hp: 165000000, minLevel: 24, unlockWeapon: null, rewardGold: 12000000, rewardOre: 600000, desc: '+25 창·검 제작 이력 필요' }
 ];
 
 export const TIER_NAMES = ['녹슨','무딘','철제','단련된','강철','예리한','청동','은빛','강화된','청강','홍련','뇌전','서리','심연','성기사','용살자','천공','성운','영혼','신화','창세','차원의','초신성','절대신','무한','우주 지배자'];

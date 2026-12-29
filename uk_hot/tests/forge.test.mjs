@@ -6,7 +6,7 @@ import {
   buyTickets,
   attemptEnhance,
 } from "../js/forge.js";
-import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=110";
+import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=120";
 import { renderWeaponSvg, weaponGrade } from "../js/graphics.js";
 const fresh = (overrides) => ({
   gold: 1e8,

@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>전설의 대장간 v1.1.0 — uk_god</title>
-    <link rel="stylesheet" href="./css/style.css?v=110" />
+    <title>전설의 대장간 v1.2.0 — uk_god</title>
+    <link rel="stylesheet" href="./css/style.css?v=120" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   </head>
   <body>
@@ -15,7 +15,7 @@
       <div class="title-content">
         <div class="title-badge">THE LEGENDARY FORGE · REFORGED</div>
         <h1 class="title-logo">전설의 대장간</h1>
-        <div class="title-sub">VER 1.1.0</div>
+        <div class="title-sub">VER 1.2.0</div>
         <div class="title-creator">제작자 <span>uk_god</span></div>
         <button
           type="button"
@@ -40,7 +40,7 @@
           <div class="hud-brandmark" aria-hidden="true">⚒</div>
           <div>
             <div class="hud-title">전설의 대장간</div>
-            <div class="hud-ver">THE LEGENDARY FORGE <span>v1.1.0</span></div>
+            <div class="hud-ver">THE LEGENDARY FORGE <span>v1.2.0</span></div>
           </div>
         </div>
         <div class="hud-resources">
@@ -198,13 +198,13 @@
               <h2>강철에서, 전설로<span>.</span></h2>
               <p>한 번의 망치질, 새로운 가능성.</p>
             </div>
-            <span class="edition-tag">REFORGED<br /><b>UPDATE 1.1</b></span>
+            <span class="edition-tag">REFORGED<br /><b>UPDATE 1.2</b></span>
           </div>
           <div class="enhance-grid">
             <div class="stage-container">
               <div id="weaponStage" class="weapon-stage">
                 <div class="stage-heading">
-                  <span class="eyebrow">EQUIPPED WEAPON</span
+                  <span class="eyebrow"><a href="./armory.html" target="_blank" style="color:inherit">무기 도감 ↗</a></span
                   ><span id="weaponGrade">무기 미선택</span>
                 </div>
                 <div class="stage-watermark" aria-hidden="true">
@@ -342,8 +342,7 @@
           <div class="panel-head">
             <h3>보스 토벌 / THE RAID</h3>
             <p class="subtitle">
-              WASD / 방향키 이동 · 클릭 / Space 공격 · 붉은 경고 범위를
-              회피하세요.
+              WASD / 방향키 이동 · 클릭 / Space 공격 · 30초 안에 처치 · 내구도 소모 없음 · 장판 피격 시 1.5초 공격 불가
             </p>
             <div class="boss-stage-selector" id="bossStageSelector"></div>
           </div>
@@ -355,7 +354,7 @@
                 <div id="bossHpFill" class="hp-fill"></div>
               </div>
               <div id="bossHpText" class="hp-num">0 / 0</div>
-              <div class="hp-label">무기 내구도</div>
+              <div class="hp-label">남은 시간</div>
               <div class="hp-bar">
                 <div id="playerDurFill" class="hp-fill dur-fill"></div>
               </div>
@@ -374,8 +373,8 @@
               <div
                 style="color: var(--gold); font-weight: 800; margin-bottom: 6px"
               >
-                보스 출전 무기 (종류별 최대 1개 · 데미지 = 최고 ATK + 나머지
-                ATK의 10%)
+                보스 출전 무기 (종류별 최대 1개 · 데미지 = 장착 ATK + 타 종류별 지원
+                ATK의 10%, 각 지원은 장착 ATK의 10%가 상한)
               </div>
               <div
                 id="bossLoadoutGrid"
@@ -406,7 +405,7 @@
                 공격 ⚔
               </button>
             </div>
-            <div class="battle-controls">
+            <div id="raidStatus" role="status" style="text-align:center;color:var(--gold);padding:10px"></div><div class="battle-controls">
               <button class="btn btn-danger" id="startBossBtn">
                 전투 시작
               </button>
@@ -487,7 +486,7 @@
       </section>
     </div>
 
-    <script type="module" src="./js/main.js?v=110"></script>
+    <script type="module" src="./js/main.js?v=120"></script>
 
     <div
       id="bossClearModal"
