@@ -1,4 +1,3 @@
-import { WEAPON_TYPES } from './config.js';
 import { playBeep } from './audio.js';
 
 let forgeTimer = null;
@@ -22,10 +21,12 @@ function randomizeSpot() {
 
   const ss = document.getElementById('sweetSpot');
   const ps = document.getElementById('perfectSpot');
-  ss.style.left = `${sweetStart}%`;
-  ss.style.width = `${sweetWidth}%`;
-  ps.style.left = `${perfStart}%`;
-  ps.style.width = `${perfWidth}%`;
+  if (ss && ps) {
+    ss.style.left = `${sweetStart}%`;
+    ss.style.width = `${sweetWidth}%`;
+    ps.style.left = `${perfStart}%`;
+    ps.style.width = `${perfWidth}%`;
+  }
 }
 
 export function startForge({ onFinish, isSoundOn }) {
@@ -46,18 +47,23 @@ export function startForge({ onFinish, isSoundOn }) {
 
   if (forgeTimer) clearInterval(forgeTimer);
   forgeTimer = setInterval(() => {
-    cursorPos += cursorDir * 2.2;
+    // 타격할 때마다 속도가 약간씩 상승하는 연출
+    const speed = 2.2 + forgeHits * 0.7;
+    cursorPos += cursorDir * speed;
     if (cursorPos >= 100) { cursorPos = 100; cursorDir = -1; }
     if (cursorPos <= 0) { cursorPos = 0; cursorDir = 1; }
-    document.getElementById('gaugeCursor').style.left = `calc(${cursorPos}% - 3px)`;
+    const cursor = document.getElementById('gaugeCursor');
+    if (cursor) cursor.style.left = `calc(${cursorPos}% - 3px)`;
   }, 16);
 }
 
 export function strikeAnvil() {
   if (forgeHits >= 3) return;
   const ingot = document.getElementById('ingotEl');
-  ingot.classList.add('hit');
-  setTimeout(() => ingot.classList.remove('hit'), 120);
+  if (ingot) {
+    ingot.classList.add('hit');
+    setTimeout(() => ingot.classList.remove('hit'), 120);
+  }
 
   const soundOn = getSoundEnabled();
   let pts = 1;
@@ -79,8 +85,6 @@ export function strikeAnvil() {
   if (forgeHits >= 3) {
     clearInterval(forgeTimer);
     setTimeout(() => {
-      const types = Object.keys(WEAPON_TYPES);
-      const pickedType = types[Math.floor(Math.random() * types.length)];
       let qualityName = '일반', qualityMult = 1.0, startBonus = 0;
 
       if (forgeScore >= 8) { qualityName = '신의 손'; qualityMult = 1.45; startBonus = 500; }
@@ -91,10 +95,7 @@ export function strikeAnvil() {
       document.getElementById('mainView').classList.remove('hidden');
 
       if (onFinishCallback) {
-        onFinishCallback({
-          weapon: { type: pickedType, level: 0, qualityName, qualityMult },
-          startBonus
-        });
+        onFinishCallback({ qualityName, qualityMult, startBonus });
       }
     }, 550);
   } else {
