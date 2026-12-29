@@ -398,14 +398,26 @@ if (copyHofEvt) copyHofEvt.onclick = () => {
 window.addEventListener('keydown', e => { if (bossBattleActive) keys[e.code] = true; });
 window.addEventListener('keyup', e => { if (bossBattleActive) keys[e.code] = false; });
 
-document.getElementById('bossCanvas').addEventListener('mousedown', () => {
-  if (!bossBattleActive || !state.weapon || Date.now() - lastPlayerAttackTime < 180) return;
+
+function handleBossAttack() {
+  if (!bossBattleActive || !state.weapon || Date.now() - lastPlayerAttackTime < 150) return;
   lastPlayerAttackTime = Date.now();
-  if (Math.hypot(playerX - bossX, playerY - bossY) <= 180) {
-    bossHp -= getBossAttackPower(); if (!isInfiniteDur(state.weapon)) state.weapon.curDur = Math.max(0, state.weapon.curDur - 0.5);
+  const dist = Math.hypot(playerX - bossX, playerY - bossY);
+  if (dist <= 280) {
+    const dmg = getBossAttackPower();
+    bossHp -= dmg;
+    if (!isInfiniteDur(state.weapon)) state.weapon.curDur = Math.max(0, state.weapon.curDur - 0.5);
     playBeep(state.soundOn, 580, 0.08, 'triangle', 0.09);
+  } else {
+    playBeep(state.soundOn, 240, 0.05, 'sine', 0.04);
   }
-});
+}
+
+const bCanvas = document.getElementById('bossCanvas');
+if (bCanvas) bCanvas.addEventListener('mousedown', handleBossAttack);
+const b3dWrap = document.getElementById('boss3dWrap');
+if (b3dWrap) b3dWrap.addEventListener('mousedown', handleBossAttack);
+
 document.getElementById('startBossBtn').onclick = initBossBattle;
 document.getElementById('exitBossBtn').onclick = () => { bossBattleActive = false; document.getElementById('startBossBtn').disabled = false; renderAll(); };
 document.getElementById('weaponSelectBtn').onclick = () => { document.getElementById('weaponSelectView').classList.toggle('hidden'); renderWeaponSelection(); };
