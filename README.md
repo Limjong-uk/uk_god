@@ -8,7 +8,7 @@
 
 [![Play](https://img.shields.io/badge/PLAY-전설의_대장간-ef7142?style=for-the-badge&logo=googlechrome&logoColor=white)](https://limjong-uk.github.io/uk_god/uk_hot/)
 [![Python](https://img.shields.io/badge/PYTHON-UK__COLD-3677bd?style=for-the-badge&logo=python&logoColor=white)](./uk_cold/)
-[![Wind](https://img.shields.io/badge/3D_WIND-UK__AIR-108579?style=for-the-badge)](./uk_air/)
+[![Wind](https://img.shields.io/badge/CFD_LAB-UK__AIR-108579?style=for-the-badge)](./uk_air/)
 
 ![Last commit](https://img.shields.io/github/last-commit/Limjong-uk/uk_god?style=flat-square)
 ![Stars](https://img.shields.io/github/stars/Limjong-uk/uk_god?style=flat-square&color=f5b642)
@@ -24,7 +24,7 @@
 | :--- | :--- | :--- |
 | 🔥 [**uk_hot**](./uk_hot/) | 강화할지, 팔지, 토벌에 나설지 선택하는 웹 RPG | 🟢 플레이 가능 |
 | ❄️ [**uk_cold**](./uk_cold/) | 파일 정리와 데이터 검증을 돕는 Python 도구 | ⚪ 기획 중 |
-| 🌬️ [**uk_air**](./uk_air/) | 건물 주변의 풍속 변화와 3차원 유선을 보여주는 CFD 사례 | ⚪ 기획 중 |
+| 🌬️ [**uk_air**](./uk_air/) | Boeing 737 단면의 압력과 속도를 비교하는 가상 풍동 | 🟢 [실험실 열기](https://limjong-uk.github.io/uk_god/uk_air/) |
 
 ## 🔥 전설의 대장간
 
@@ -91,6 +91,7 @@ node uk_hot/tests/balance.mjs
 - [x] **HOT** · +30강, 무기 도감, 30초 보스전, 글로벌 명예의 전당
 - [ ] **HOT** · 실제 플레이 피드백으로 후반 강화 비용과 토벌 난이도 점검
 - [ ] **COLD** · [파일 통계와 CSV 검증 도구](./uk_cold/)를 예제 데이터와 함께 공개
+- [x] **AIR** · [Boeing 737 가상 풍동](https://limjong-uk.github.io/uk_god/uk_air/)과 SU2 해석 데이터 공개
 - [ ] **AIR** · [단일 건물 주변의 바람](./uk_air/)을 풍속 단면과 3D 유선으로 비교
 
 ---

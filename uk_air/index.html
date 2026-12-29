@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>737 가상 풍동 · UK AIR</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b
+          ><svg
+            width="37"
+            height="32"
+            viewBox="0 0 40 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="4"
+          >
+            <path
+              d="M1 16 Q14 17 21 8 T39 3 M1 22 Q17 24 25 14 T40 10 M1 28 Q20 31 30 21 L38 18"
+            />
+          </svg>
+          UK AIR</b
+        ><span> /　AERODYNAMICS LAB</span
+        ><a href="https://github.com/Limjong-uk/uk_god/tree/main/uk_air"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <small>EXPERIMENT　01　 /　 2D CFD</small>
+          <h1>Boeing 737 <em>가상 풍동</em></h1>
+        </div>
+        <div class="meta">SU2 8.6.0　·　RANS / SST　·　시위 1 m</div>
+      </div>
+      <div id="load" role="status">SU2 계산 결과를 불러오고 있습니다…</div>
+      <div id="lab" hidden>
+        <div class="layout">
+          <section class="viewer">
+            <div class="tools">
+              <div id="mode" class="switch">
+                <button>속도장</button><button>압력계수</button
+                ><button>격자</button>
+              </div>
+              <button id="play">Ⅱ　일시정지</button
+              ><button id="png" title="PNG 이미지 저장">↓ PNG</button>
+            </div>
+            <div class="stage" id="stage">
+              <canvas id="flow"></canvas><canvas id="motion"></canvas>
+              <div id="label"></div>
+              <div id="tip" hidden></div>
+              <div class="zoom">
+                <button id="plus" aria-label="확대">＋</button
+                ><button id="minus" aria-label="축소">−</button
+                ><button id="home" aria-label="화면 초기화">↺</button>
+              </div>
+              <div id="legend">
+                <div id="scale"></div>
+                <div id="ticks"></div>
+              </div>
+            </div>
+            <div class="caption">
+              드래그로 이동 · 클릭으로 측정점 고정<span id="units"></span>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="row">
+              <h2>실험 조건</h2>
+              <button id="reset">초기화 ↺</button>
+            </div>
+            <h3>날개 단면</h3>
+            <div class="switch" id="sections"></div>
+            <div id="profile"></div>
+            <div class="row">
+              <h3>받음각 α</h3>
+              <strong id="angle"></strong>
+            </div>
+            <input
+              type="range"
+              id="alpha"
+              min="0"
+              step="1"
+              aria-label="받음각"
+            />
+            <div id="angles"></div>
+            <div class="params">
+              <div>
+                유입 속도<b><span id="speed"></span></b>
+              </div>
+              <div>마하수<b id="mach"></b></div>
+              <div>레이놀즈수<b>3 × 10⁶</b></div>
+            </div>
+            <div class="row">
+              <label for="wind">B · 2° 풍속 비교</label
+              ><select id="wind">
+                <option value=".10">34.03 m/s</option>
+                <option value=".15" selected>51.04 m/s</option>
+                <option value=".20">68.06 m/s</option>
+              </select>
+            </div>
+            <br /><label
+              ><input type="checkbox" id="streams" checked /> 유선 표시</label
+            >
+            <p>
+              풍속 변경 시 B · 2°로 이동하며 Re는 일정합니다. 입자 애니메이션은
+              정상 유동장의 속도 방향을 보여줍니다.
+            </p>
+          </section>
+        </div>
+        <section id="metrics"></section>
+        <div class="charts">
+          <section>
+            <h2>표면 압력 분포 <i>Cp</i></h2>
+            <div id="cpPlot"></div>
+          </section>
+          <section>
+            <div class="row">
+              <h2>받음각별 성능 · M 0.15</h2>
+              <select id="metric" aria-label="성능 지표">
+                <option value="cl">양력계수</option>
+                <option value="cd">항력계수</option>
+                <option value="ld">양항비</option>
+              </select>
+            </div>
+            <div id="polar"></div>
+          </section>
+        </div>
+        <section class="notes">
+          <div class="row">
+            <h2>계산 기록</h2>
+            <div>
+              <button id="csv">↓ 결과 CSV</button>
+              <button id="vtk">↓ 유동장 VTK</button>
+            </div>
+          </div>
+          <div id="quality"></div>
+          <div class="charts" id="historyPlots"></div>
+          <details>
+            <summary>해석 조건과 한계</summary>
+            <p>
+              UIUC의 Boeing 737 중간 단면 좌표를 보간해 만든 2차원 O형
+              격자입니다. B와 C의 실제 날개 위치 및 세부 기종은 확인되지
+              않았습니다. 각 받음각을 별도로 계산했으며 화면 색상은 격자점
+              사이의 선형 보간값입니다. 표면 압력 그래프는 음수가 위쪽입니다.
+            </p>
+            <p>
+              완전 난류 정상 압축성 RANS · 단열 점착 벽 · 자유류 288.15 K · 시위
+              기준 Re 300만. 격자 독립성과 풍동 대조가 완료되지 않아 항력과
+              양항비는 특히 주의해서 해석하세요. 실제 항공기의 비행 성능을
+              나타내지 않습니다.
+            </p>
+            <a href="https://m-selig.ae.illinois.edu/ads/coord_database.html"
+              >UIUC 좌표 목록 ↗</a
+            >　<a href="https://github.com/Limjong-uk/uk_god/tree/main/uk_air"
+              >해석 방법 및 소스 ↗</a
+            >
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer>UK AIR　 /　 LIMJONG-UK　 ·　 COMPUTATIONAL FLUID DYNAMICS</footer>
+    <script type="module" src="lab.js"></script>
+  </body>
+</html>
