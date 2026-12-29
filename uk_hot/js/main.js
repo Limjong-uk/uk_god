@@ -549,7 +549,7 @@ bind('addHofBtn', () => {
 bind('copyHofBtn', () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v1.0.2 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v1.0.3 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 });
 
@@ -609,3 +609,11 @@ renderAll();
 
 const cbmBtn = document.getElementById('closeBossClearBtn');
 if (cbmBtn) cbmBtn.onclick = () => document.getElementById('bossClearModal').classList.add('hidden');
+
+// 접속 시 기존 localStorage 명예의 전당 기록 자동 동기화 (중복 방지)
+migrateLocalHofToGlobal().then(res => {
+  if (res && res.uploaded > 0) {
+    addLog(`☁️ ${res.msg}`, 'log-ok');
+    renderHof();
+  }
+}).catch(() => {});
