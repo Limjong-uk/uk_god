@@ -270,10 +270,10 @@ function renderAll() {
 }
 
 // Event bindings
-document.getElementById('startGameBtn').onclick = () => {
-  document.getElementById('titleScreen').classList.add('hidden');
-  document.getElementById('gameContainer').classList.remove('hidden');
+const sBtn = document.getElementById('startGameBtn');
+if (sBtn) sBtn.onclick = () => {
   playBeep(state.soundOn, 520, 0.12, 'triangle');
+  if (window.enterGame) window.enterGame();
 };
 document.getElementById('addHofBtn').onclick = () => {
   if (!state.weapon || state.weapon.level < 15) return;

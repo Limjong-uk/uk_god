@@ -9,13 +9,14 @@
 <body>
   <!-- 시작 타이틀 화면 -->
   <div id="titleScreen" class="title-screen">
+    <canvas id="titleCanvas" class="title-canvas"></canvas>
     <div class="title-backdrop"></div>
     <div class="title-content">
       <div class="title-badge">DARK FANTASY FORGE RPG</div>
       <h1 class="title-logo">전설의 대장간</h1>
       <div class="title-sub">VER 3.1.0</div>
       <div class="title-creator">제작자 <span>uk_god</span></div>
-      <button class="start-game-btn" id="startGameBtn">게임 시작하기</button>
+      <button type="button" class="start-game-btn" id="startGameBtn" onclick="window.enterGame && window.enterGame()">게임 시작하기</button>
     </div>
   </div>
 
