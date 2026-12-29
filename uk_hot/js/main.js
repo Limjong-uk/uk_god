@@ -338,11 +338,19 @@ function updateBossBattleView() {
   if (!area || !notice) return;
   if (!state.weapon) { area.classList.add('hidden'); notice.classList.remove('hidden'); return; }
   const b = BOSS_STAGES.find(x => x.id === currentBossId);
-  if (currentBossId === 10 && (state.weapon.level < 25 || WEAPON_TYPES[state.weapon.type].atkTier < 4)) {
-    area.classList.add('hidden');
-    notice.classList.remove('hidden');
-    notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 & 공격력 4단계 이상 무기(창, 검) 필수!</b>`;
-    return;
+  if (currentBossId === 10) {
+    const allWeapons = [];
+    if (state.weapon) allWeapons.push(state.weapon);
+    if (Array.isArray(state.storage)) allWeapons.push(...state.storage);
+    const hasQualWeapon = allWeapons.some(
+      w => w && w.level >= 25 && WEAPON_TYPES[w.type] && WEAPON_TYPES[w.type].atkTier >= 4
+    );
+    if (!hasQualWeapon) {
+      area.classList.add('hidden');
+      notice.classList.remove('hidden');
+      notice.innerHTML = `<b style="color:var(--danger);">최종 보스는 +25강 & 공격력 4단계 이상 무기(창, 검) 보유/출전 필수!</b>`;
+      return;
+    }
   }
   area.classList.remove('hidden');
   notice.classList.add('hidden');
