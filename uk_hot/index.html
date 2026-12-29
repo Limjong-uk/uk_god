@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>전설의 대장간: 무기 강화하기 v2.0</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>⚔️ 전설의 대장간: 무기 강화하기 v2.0</h1>
+        <p>담금질로 5종 무기군을 빚고 +25 신화 등급까지 강화하세요!</p>
+      </div>
+      <div class="top-stats">
+        <div class="pill gold">💰 <span id="goldText">1,000</span> G</div>
+        <div class="pill">📚 도감 <span id="codexBonusText">+0%</span></div>
+        <button class="btn btn-sm" id="soundToggleBtn">🔊 사운드 ON</button>
+        <button class="btn btn-sm btn-danger" id="resetBtn">초기화</button>
+      </div>
+    </header>
+
+    <!-- Forge Minigame View -->
+    <section id="forgeView" class="card hidden">
+      <div class="forge-wrap">
+        <h2>🔥 최초의 쇳덩이 담금질</h2>
+        <p class="subtitle">
+          움직이는 바가 황금색(좋음) / 초록색(완벽) 구간에 올 때 <b>클릭</b> 또는 <b>Space 키</b>로 3번 두드리세요!
+        </p>
+        <div class="anvil-stage">
+          <div id="ingotEl" class="ingot"></div>
+          <div id="forgeHitInfo" class="forge-hit-info">타격 0 / 3</div>
+        </div>
+        <div class="gauge-bar">
+          <div id="sweetSpot" class="sweet-spot"></div>
+          <div id="perfectSpot" class="perfect-spot"></div>
+          <div id="gaugeCursor" class="cursor"></div>
+        </div>
+        <button class="btn btn-gold btn-full" id="strikeBtn">🔨 모루 내리치기! (Space)</button>
+        <div id="forgeResultMsg" class="forge-result-msg"></div>
+      </div>
+    </section>
+
+    <!-- Main Game View -->
+    <section id="mainView">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="enhance">🔨 강화소</button>
+        <button class="tab-btn" data-tab="hunt">👹 사냥터</button>
+        <button class="tab-btn" data-tab="codex">📚 도감</button>
+      </div>
+
+      <!-- Enhance Tab -->
+      <div id="tab-enhance" class="card">
+        <div class="enhance-grid">
+          <div>
+            <div id="weaponStage" class="weapon-stage">
+              <div id="weaponSvgBox" class="weapon-svg-box"></div>
+              <div id="weaponName" class="weapon-name">+0 녹슨 검</div>
+              <div id="weaponMeta" class="weapon-meta">품질: 일반 (x1.00) · 고유 특성</div>
+            </div>
+          </div>
+          <div>
+            <div class="stat-list">
+              <div class="stat-box">
+                <div class="label">강화 단계</div>
+                <div class="val" id="statLevel">+0 / +25</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">공격력</div>
+                <div class="val" id="statAtk">10</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">강화 비용</div>
+                <div class="val" id="statCost">50 G</div>
+              </div>
+              <div class="stat-box">
+                <div class="label">판매 가치</div>
+                <div class="val" id="statSell">30 G</div>
+              </div>
+            </div>
+
+            <div class="prob-bar" id="probBar"></div>
+
+            <div class="action-stack">
+              <button class="btn btn-primary btn-full" id="enhanceBtn">🔨 강화하기</button>
+              <button class="btn" id="protectBtn">🛡️ 파괴 방지권 OFF</button>
+              <button class="btn btn-gold" id="sellBtn">💰 무기 판매 후 재담금질</button>
+            </div>
+
+            <div class="log-box" id="logBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hunt Tab -->
+      <div id="tab-hunt" class="card hidden">
+        <div class="stage-select" id="stageSelect"></div>
+        <div class="monster-arena">
+          <div id="monsterTitle" class="monster-title">초원 슬라임</div>
+          <div id="monsterEmoji" class="monster-emoji" title="클릭해서 공격!">🟢</div>
+          <div class="hp-bar"><div id="monsterHpFill" class="hp-fill" style="width:100%;"></div></div>
+          <div id="monsterHpText" class="monster-hp-text">100 / 100 HP</div>
+          <div class="hunt-info">클릭 또는 자동 사냥으로 골드를 획득하세요!</div>
+        </div>
+      </div>
+
+      <!-- Codex Tab -->
+      <div id="tab-codex" class="card hidden">
+        <div class="stage-select" id="codexTabs"></div>
+        <div class="codex-summary" id="codexSummary"></div>
+        <div class="codex-grid" id="codexGrid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
