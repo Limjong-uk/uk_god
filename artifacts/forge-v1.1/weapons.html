@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>전설의 대장간 · 무기 디자인</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #111719;
+        color: #d8e0da;
+        font-family: -apple-system, "Apple SD Gothic Neo", sans-serif;
+        margin: 0;
+        padding: 45px;
+      }
+      h1 {
+        font-weight: 600;
+        letter-spacing: -1px;
+        font-size: 28px;
+        margin: 8px 0 10px;
+      }
+      p {
+        color: #92a29e;
+        font-size: 13px;
+        margin: 0 0 35px;
+      }
+      .eyebrow {
+        font-size: 9px;
+        letter-spacing: 3px;
+        color: #d9ad83;
+      }
+      #gallery {
+        display: grid;
+        grid-template-columns: 90px repeat(6, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .heading {
+        text-align: center;
+        color: #d8b78a;
+        font-size: 11px;
+        padding: 12px;
+      }
+      .heading span {
+        display: block;
+        color: #92a29e;
+        font-size: 10px;
+        margin-top: 5px;
+      }
+      .rowlabel {
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+        color: #a2b4ae;
+      }
+      .art {
+        height: 225px;
+        border: 1px solid #33403f;
+        border-radius: 8px;
+        background:
+          radial-gradient(ellipse at center, #263b3b70, transparent 70%),
+          #1b2427;
+      }
+      .art svg {
+        width: 100%;
+        height: 100%;
+      }
+      @media (max-width: 800px) {
+        body {
+          padding: 20px;
+        }
+        #gallery {
+          min-width: 1100px;
+        }
+        .art {
+          height: 190px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="eyebrow">THE LEGENDARY FORGE / REFORGED 1.1</div>
+    <h1>무기를 넘어, 장인의 유산으로.</h1>
+    <p>
+      실제 날과 자루, 가죽 그립, 금속 마감에서 출발하는 5종 무기 · 6단계 재질
+      진화
+    </p>
+    <div id="gallery"></div>
+    <script type="module">
+      import {
+        renderWeaponSvg,
+        WEAPON_GRADES,
+      } from "../../uk_hot/js/graphics.js?v=110";
+      const levels = [0, 5, 10, 15, 20, 25];
+      const el = document.getElementById("gallery");
+      el.innerHTML =
+        "<div></div>" +
+        levels
+          .map(
+            (l, i) =>
+              `<div class="heading">+${l}${i < 5 ? " — +" + (l + 4) : ""}<span>${WEAPON_GRADES[i]}</span></div>`,
+          )
+          .join("") +
+        Object.entries({
+          pickaxe: "곡괭이",
+          scythe: "낫",
+          axe: "도끼",
+          spear: "창",
+          sword: "검",
+        })
+          .map(
+            ([type, name]) =>
+              `<div class="rowlabel">${name}</div>` +
+              levels
+                .map(
+                  (l) => `<div class="art">${renderWeaponSvg(type, l)}</div>`,
+                )
+                .join(""),
+          )
+          .join("");
+    </script>
+  </body>
+</html>
