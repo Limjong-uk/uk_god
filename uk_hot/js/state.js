@@ -12,22 +12,35 @@ export const state = {
   soundOn: true
 };
 
-export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+export function saveState() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
 export function loadState() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      for (const k of ['legend_forge_v31_save', 'legend_forge_v3_save']) {
+        const legacy = localStorage.getItem(k);
+        if (legacy) { raw = legacy; localStorage.setItem(SAVE_KEY, legacy); break; }
+      }
+    }
     if (raw) {
       Object.assign(state, JSON.parse(raw));
-      if (!state.unlockedWeapons) state.unlockedWeapons = ['pickaxe'];
-      if (!state.storage) state.storage = [];
+      if (!Array.isArray(state.unlockedWeapons) || !state.unlockedWeapons.length) state.unlockedWeapons = ['pickaxe'];
+      if (!Array.isArray(state.storage)) state.storage = [];
     }
   } catch (e) {}
 }
-export function resetState() { localStorage.removeItem(SAVE_KEY); }
+
+export function resetState() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+}
 
 export function loadHof() {
   try { return JSON.parse(localStorage.getItem(HOF_KEY) || '[]'); } catch (e) { return []; }
 }
+
 export function saveHofEntry(entry) {
   const list = loadHof();
   list.push(entry);
@@ -38,5 +51,4 @@ export function saveHofEntry(entry) {
 export function getWeaponAtk(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseAtk * Math.pow(1.38, w.level) * c.atkMult) : 0; }
 export function getWeaponMining(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseMine * Math.pow(1.24, w.level) * c.mineMult) : 0; }
 export function getWeaponMaxDur(w) { const c = w && WEAPON_TYPES[w.type]; return c ? Math.round(c.baseDur * Math.pow(1.08, w.level) * c.durMult) : 0; }
-
 export function isInfiniteDur(w) { return !!(w && w.level >= 25); }
