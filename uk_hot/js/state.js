@@ -1,9 +1,15 @@
 import { SAVE_KEY, HOF_KEY, WEAPON_TYPES } from './config.js';
 
 export const state = {
-  gold: 1000, ore: 50, weapon: null,
-  unlockedWeapons: ['pickaxe'], selectedWeaponType: 'pickaxe', bossStage: 0,
-  protectOn: false, storage: [], soundOn: true
+  gold: 1000,
+  ore: 60,
+  weapon: null,
+  selectedWeaponType: null,
+  unlockedWeapons: ['pickaxe'],
+  bossStage: 0,
+  protectOn: false,
+  storage: [],
+  soundOn: true
 };
 
 export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
@@ -14,16 +20,13 @@ export function loadState() {
       Object.assign(state, JSON.parse(raw));
       if (!state.unlockedWeapons) state.unlockedWeapons = ['pickaxe'];
       if (!state.storage) state.storage = [];
-      if (!state.selectedWeaponType) state.selectedWeaponType = 'pickaxe';
     }
   } catch (e) {}
 }
 export function resetState() { localStorage.removeItem(SAVE_KEY); }
 
 export function loadHof() {
-  try {
-    return JSON.parse(localStorage.getItem(HOF_KEY) || '[]');
-  } catch (e) { return []; }
+  try { return JSON.parse(localStorage.getItem(HOF_KEY) || '[]'); } catch (e) { return []; }
 }
 export function saveHofEntry(entry) {
   const list = loadHof();

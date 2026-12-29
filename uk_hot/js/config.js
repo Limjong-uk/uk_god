@@ -1,6 +1,6 @@
 export const MAX_LEVEL = 25;
-export const SAVE_KEY = 'legend_forge_v31_save';
-export const HOF_KEY = 'legend_forge_v31_hof';
+export const SAVE_KEY = 'legend_forge_v32_save';
+export const HOF_KEY = 'legend_forge_v32_hof';
 
 export const WEAPON_TYPES = {
   pickaxe: { id: 'pickaxe', name: '곡괭이', emoji: '⛏️', atkTier: 1, mineTier: 5, durTier: 3, baseAtk: 6, baseMine: 50, baseDur: 150, atkMult: 1.0, mineMult: 2.2, durMult: 1.2, unlockStage: 0, costGoldMult: 0.75, costOreMult: 0.7, trait: '채굴력 특화 (광석 수급 최강)' },
@@ -11,34 +11,34 @@ export const WEAPON_TYPES = {
 };
 
 export const HUNT_STAGES = [
-  { id: 1, name: '초록 들판', minAtk: 10, rewardGold: 4, durCostPerSec: 0.3, monster: '슬라임' },
-  { id: 2, name: '고블린 숲', minAtk: 35, rewardGold: 15, durCostPerSec: 0.4, monster: '고블린 정찰병' },
-  { id: 3, name: '버려진 광산', minAtk: 120, rewardGold: 55, durCostPerSec: 0.5, monster: '동굴 거미' },
-  { id: 4, name: '화산 바위산', minAtk: 400, rewardGold: 220, durCostPerSec: 0.6, monster: '불타는 임프' },
-  { id: 5, name: '얼어붙은 요새', minAtk: 1500, rewardGold: 850, durCostPerSec: 0.7, monster: '서리 골렘' },
-  { id: 6, name: '심연의 나락', minAtk: 6000, rewardGold: 3600, durCostPerSec: 0.8, monster: '심연의 감시자' },
-  { id: 7, name: '신들의 묘지', minAtk: 25000, rewardGold: 16500, durCostPerSec: 0.9, monster: '황금 가디언' }
+  { id: 1, name: '초록 들판', minAtk: 10, rewardGold: 5, durCostPerSec: 0.3, monster: '슬라임' },
+  { id: 2, name: '고블린 숲', minAtk: 35, rewardGold: 18, durCostPerSec: 0.4, monster: '고블린 정찰병' },
+  { id: 3, name: '버려진 광산', minAtk: 120, rewardGold: 65, durCostPerSec: 0.5, monster: '동굴 거미' },
+  { id: 4, name: '화산 바위산', minAtk: 400, rewardGold: 260, durCostPerSec: 0.6, monster: '불타는 임프' },
+  { id: 5, name: '얼어붙은 요새', minAtk: 1500, rewardGold: 980, durCostPerSec: 0.7, monster: '서리 골렘' },
+  { id: 6, name: '심연의 나락', minAtk: 6000, rewardGold: 4200, durCostPerSec: 0.8, monster: '심연의 감시자' },
+  { id: 7, name: '신들의 묘지', minAtk: 25000, rewardGold: 19000, durCostPerSec: 0.9, monster: '황금 가디언' }
 ];
 
 export const MINE_STAGES = [
-  { id: 1, name: '자갈 노두', minMine: 20, rewardOre: 1, durCostPerSec: 0.3, oreName: '철광석' },
-  { id: 2, name: '구리 광산', minMine: 60, rewardOre: 3, durCostPerSec: 0.4, oreName: '적동석' },
-  { id: 3, name: '암철 광맥', minMine: 200, rewardOre: 10, durCostPerSec: 0.5, oreName: '흑철광' },
-  { id: 4, name: '미스릴 광산', minMine: 800, rewardOre: 42, durCostPerSec: 0.6, oreName: '미스릴 원석' },
-  { id: 5, name: '아다만티움 성지', minMine: 3000, rewardOre: 200, durCostPerSec: 0.7, oreName: '아다만티움' }
+  { id: 1, name: '자갈 노두', minMine: 20, rewardOre: 2, durCostPerSec: 0.3, oreName: '철광석' },
+  { id: 2, name: '구리 광산', minMine: 60, rewardOre: 5, durCostPerSec: 0.4, oreName: '적동석' },
+  { id: 3, name: '암철 광맥', minMine: 200, rewardOre: 14, durCostPerSec: 0.5, oreName: '흑철광' },
+  { id: 4, name: '미스릴 광산', minMine: 800, rewardOre: 52, durCostPerSec: 0.6, oreName: '미스릴 원석' },
+  { id: 5, name: '아다만티움 성지', minMine: 3000, rewardOre: 240, durCostPerSec: 0.7, oreName: '아다만티움' }
 ];
 
 export const BOSS_STAGES = [
-  { id: 1, name: '거대 점박이 슬라임', hp: 450, damage: 8, unlockWeapon: null, rewardGold: 1200, rewardOre: 60, desc: '기본 보스' },
-  { id: 2, name: '고블린 대장 스카', hp: 1200, damage: 14, unlockWeapon: 'scythe', rewardGold: 3500, rewardOre: 160, desc: '격파 시 [낫] 해금' },
-  { id: 3, name: '동굴 군주 거미', hp: 3500, damage: 22, unlockWeapon: null, rewardGold: 9000, rewardOre: 420, desc: '독침 패턴' },
-  { id: 4, name: '용암 거수 마그마스', hp: 9000, damage: 35, unlockWeapon: 'axe', rewardGold: 22000, rewardOre: 1050, desc: '격파 시 [도끼] 해금' },
-  { id: 5, name: '서리 서약의 기사', hp: 25000, damage: 55, unlockWeapon: null, rewardGold: 55000, rewardOre: 2600, desc: '얼음 폭풍' },
-  { id: 6, name: '심연의 집행자', hp: 75000, damage: 90, unlockWeapon: 'spear', rewardGold: 130000, rewardOre: 6200, desc: '격파 시 [창] 해금' },
-  { id: 7, name: '타락한 드래곤 아자젤', hp: 220000, damage: 150, unlockWeapon: null, rewardGold: 320000, rewardOre: 16000, desc: '화염 브레스' },
-  { id: 8, name: '황혼의 군주 발록', hp: 700000, damage: 260, unlockWeapon: 'sword', rewardGold: 850000, rewardOre: 42000, desc: '격파 시 [검] 해금' },
-  { id: 9, name: '신계의 심판자 메타트론', hp: 2400000, damage: 500, unlockWeapon: null, rewardGold: 2200000, rewardOre: 130000, desc: '최종 전초전' },
-  { id: 10, name: '공허의 창조신 데미우르고스', hp: 9500000, damage: 1200, unlockWeapon: null, rewardGold: 10000000, rewardOre: 500000, desc: '+25강 공격력 4단계 이상 필수' }
+  { id: 1, name: '거대 점박이 슬라임', hp: 450, damage: 8, unlockWeapon: null, rewardGold: 1500, rewardOre: 80, desc: '기본 보스' },
+  { id: 2, name: '고블린 대장 스카', hp: 1200, damage: 14, unlockWeapon: 'scythe', rewardGold: 4000, rewardOre: 200, desc: '격파 시 [낫] 해금' },
+  { id: 3, name: '동굴 군주 거미', hp: 3500, damage: 22, unlockWeapon: null, rewardGold: 11000, rewardOre: 500, desc: '독침 패턴' },
+  { id: 4, name: '용암 거수 마그마스', hp: 9000, damage: 35, unlockWeapon: 'axe', rewardGold: 28000, rewardOre: 1200, desc: '격파 시 [도끼] 해금' },
+  { id: 5, name: '서리 서약의 기사', hp: 25000, damage: 55, unlockWeapon: null, rewardGold: 65000, rewardOre: 3000, desc: '얼음 폭풍' },
+  { id: 6, name: '심연의 집행자', hp: 75000, damage: 90, unlockWeapon: 'spear', rewardGold: 150000, rewardOre: 7000, desc: '격파 시 [창] 해금' },
+  { id: 7, name: '타락한 드래곤 아자젤', hp: 220000, damage: 150, unlockWeapon: null, rewardGold: 380000, rewardOre: 18000, desc: '화염 브레스' },
+  { id: 8, name: '황혼의 군주 발록', hp: 700000, damage: 260, unlockWeapon: 'sword', rewardGold: 950000, rewardOre: 45000, desc: '격파 시 [검] 해금' },
+  { id: 9, name: '신계의 심판자 메타트론', hp: 2400000, damage: 500, unlockWeapon: null, rewardGold: 2600000, rewardOre: 140000, desc: '최종 전초전' },
+  { id: 10, name: '공허의 창조신 데미우르고스', hp: 9500000, damage: 1200, unlockWeapon: null, rewardGold: 12000000, rewardOre: 600000, desc: '+25강 공격력 4단계 이상 필수' }
 ];
 
 export const TIER_NAMES = ['녹슨','무딘','철제','단련된','강철','예리한','청동','은빛','강화된','청강','홍련','뇌전','서리','심연','성기사','용살자','천공','성운','영혼','신화','창세','차원의','초신성','절대신','무한','우주 지배자'];
@@ -46,42 +46,40 @@ export const TIER_NAMES = ['녹슨','무딘','철제','단련된','강철','예�
 export function getEnhanceCost(level, typeId) {
   const cfg = WEAPON_TYPES[typeId] || WEAPON_TYPES.pickaxe;
   return {
-    gold: Math.max(10, Math.round(45 * Math.pow(1.38, level) * cfg.costGoldMult)),
-    ore: Math.max(1, Math.round(2 * Math.pow(1.32, level) * cfg.costOreMult))
+    gold: Math.max(10, Math.round(40 * Math.pow(1.36, level) * cfg.costGoldMult)),
+    ore: Math.max(1, Math.round(2 * Math.pow(1.30, level) * cfg.costOreMult))
   };
 }
 
 export function getProtectCost(level, typeId) {
   const c = getEnhanceCost(level, typeId);
-  return { gold: Math.round(c.gold * 1.4), ore: Math.round(c.ore * 1.2) };
+  return { gold: Math.round(c.gold * 1.25), ore: Math.round(c.ore * 1.15) };
 }
 
 export function getSellPrice(w) {
   if (!w) return { gold: 0, ore: 0 };
-  // 해당 강화 단계까지 소모된 누적 비용을 기준으로 이득이 남도록 보정
-  let totalGold = 40;
-  let totalOre = 2;
+  let totalGold = 60;
+  let totalOre = 3;
   for (let i = 0; i < w.level; i++) {
     const c = getEnhanceCost(i, w.type);
     totalGold += c.gold;
     totalOre += c.ore;
   }
-  const profitMultG = w.level >= 1 ? 1.18 : 1.0;
-  const profitMultO = w.level >= 1 ? 1.12 : 1.0;
+  const bonusMultG = w.level >= 1 ? 1.55 : 1.1;
+  const bonusMultO = w.level >= 1 ? 1.35 : 1.1;
   return {
-    gold: Math.round(totalGold * profitMultG),
-    ore: Math.round(totalOre * profitMultO)
+    gold: Math.round(totalGold * bonusMultG),
+    ore: Math.round(totalOre * bonusMultO)
   };
 }
 
-// 10강까지는 쉽게 달성 가능하도록 난이도 조정
 export function getProbs(level) {
   if (level >= MAX_LEVEL) return { succ: 0, stay: 100, down: 0, brk: 0 };
   if (level < 5)  return { succ: 100, stay: 0, down: 0, brk: 0 };
-  if (level < 10) return { succ: 95 - (level - 5) * 3, stay: 5 + (level - 5) * 3, down: 0, brk: 0 };
-  const succ = Math.max(6, Math.round(78 - (level - 10) * 4.8));
-  const brk  = Math.min(38, Math.round((level - 10) * 2.5));
-  const down = Math.min(28, Math.round((level - 10) * 2.0));
+  if (level < 10) return { succ: 96 - (level - 5) * 3, stay: 4 + (level - 5) * 3, down: 0, brk: 0 };
+  const succ = Math.max(8, Math.round(80 - (level - 10) * 4.5));
+  const brk  = Math.min(34, Math.round((level - 10) * 2.2));
+  const down = Math.min(26, Math.round((level - 10) * 1.8));
   const stay = Math.max(0, 100 - succ - brk - down);
   return { succ, stay, down, brk };
 }

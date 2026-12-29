@@ -27,9 +27,20 @@ function addLog(msg, cls = '') {
   if (box.children.length > 50) box.removeChild(box.lastChild);
 }
 
+function spawnSelectedWeapon() {
+  if (!state.selectedWeaponType) return false;
+  const w = WEAPON_TYPES[state.selectedWeaponType];
+  if (!w) return false;
+  const maxD = Math.round(w.baseDur * w.durMult);
+  state.weapon = { id: 'W_' + Date.now(), type: w.id, level: 0, curDur: maxD, maxDur: maxD };
+  state.protectOn = false;
+  return true;
+}
+
 function renderWeaponSelection() {
   const grid = document.getElementById('weaponSelectGrid');
-  if (!grid) return; grid.innerHTML = '';
+  if (!grid) return;
+  grid.innerHTML = '';
   Object.values(WEAPON_TYPES).forEach(w => {
     const unlocked = state.unlockedWeapons.includes(w.id);
     const card = document.createElement('div');
@@ -39,13 +50,15 @@ function renderWeaponSelection() {
     } else {
       card.innerHTML = `<div class="sel-icon">${w.emoji}</div><h4>${w.name}</h4><div class="sel-stats">공격 ${'★'.repeat(w.atkTier)}${'☆'.repeat(5-w.atkTier)}<br/>채굴 ${'★'.repeat(w.mineTier)}${'☆'.repeat(5-w.mineTier)}<br/>내구 ${'★'.repeat(w.durTier)}${'☆'.repeat(5-w.durTier)}</div>`;
       card.onclick = () => {
-        if (state.weapon) return showStageToast('기존 무기를 판매/보관/파괴 후 제작하세요');
-        const maxD = Math.round(w.baseDur * w.durMult);
         state.selectedWeaponType = w.id;
-        state.weapon = { id: 'W_' + Date.now(), type: w.id, level: 0, curDur: maxD, maxDur: maxD };
-        state.protectOn = false;
+        if (!state.weapon) spawnSelectedWeapon();
+        else if (confirm(`현재 무기를 판매/보관하지 않고 [${w.name}]을(를) 새 기본 무기로 설정할까요?`)) {
+          // 기본 무기 타입만 변경
+        }
         document.getElementById('weaponSelectView').classList.add('hidden');
-        saveState(); addLog(`⚔️ ${w.name} 제작 완료!`, 'log-ok'); renderAll();
+        saveState();
+        addLog(`⚔️ 기본 무기 [${w.name}] 설정 완료`, 'log-ok');
+        renderAll();
       };
     }
     grid.appendChild(card);
@@ -61,10 +74,10 @@ function doEnhance() {
 
   if (state.gold < tg || state.ore < to) {
     const lack = [];
-    if (state.gold < tg) lack.push(`골드 ${ (tg - state.gold).toLocaleString() }G`);
-    if (state.ore < to) lack.push(`광석 ${ (to - state.ore).toLocaleString() }개`);
+    if (state.gold < tg) lack.push(`골드 ${(tg - state.gold).toLocaleString()}G`);
+    if (state.ore < to) lack.push(`광석 ${(to - state.ore).toLocaleString()}개`);
     showStageToast(`⚠️ 부족: ${lack.join(' / ')}`);
-    addLog(`자원 부족! (${tg.toLocaleString()}G + ${to}💎 필요)`, 'log-bad');
+    addLog(`자원 부족! (${tg.toLocaleString()}G + ${to} 광석 필요)`, 'log-bad');
     return playBeep(state.soundOn, 170, 0.14, 'sawtooth');
   }
 
@@ -87,8 +100,10 @@ function doEnhance() {
     state.protectOn = false; st.classList.add('shake'); playBeep(state.soundOn, 300, 0.16, 'square');
     addLog('🛡️ 파괴 방지권 발동!', 'log-warn');
   } else {
-    addLog(`💥 +${w.level} ${WEAPON_TYPES[w.type].name} 파괴됨`, 'log-bad');
-    state.weapon = null; st.classList.add('flash-fail', 'shake'); playBeep(state.soundOn, 110, 0.4, 'sawtooth');
+    addLog(`💥 +${w.level} ${WEAPON_TYPES[w.type].name} 파괴됨 -> 같은 무기 자동 재제작`, 'log-bad');
+    st.classList.add('flash-fail', 'shake'); playBeep(state.soundOn, 110, 0.35, 'sawtooth');
+    state.weapon = null;
+    spawnSelectedWeapon();
   }
   saveState(); renderAll();
 }
@@ -98,7 +113,7 @@ function renderHof() {
   if (!body) return;
   const list = loadHof();
   if (!list.length) {
-    body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);padding:28px;">아직 등록된 +15강 이상 기록이 없습니다. 첫 번째 주인공이 되어보세요!</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);padding:24px;">아직 등록된 +15강 이상 기록이 없습니다.</td></tr>';
     return;
   }
   body.innerHTML = list.map((it, idx) => `
@@ -150,7 +165,12 @@ function startDispatchTimer() {
       if (st) { w.curDur = Math.max(0, w.curDur - st.durCostPerSec); if (w.curDur > 0) { if (t === 'hunt') eg += st.rewardGold; else eo += st.rewardOre; } }
       if (w.curDur <= 0) { addLog(`⚠️ +${w.level} ${WEAPON_TYPES[w.type].name} 내구도 소진`, 'log-warn'); w.dispatch = null; }
     });
-    if (eg || eo) { state.gold += eg; state.ore += eo; document.getElementById('goldText').textContent = state.gold.toLocaleString(); document.getElementById('oreText').textContent = state.ore.toLocaleString(); saveState(); }
+    if (eg || eo) {
+      state.gold += eg; state.ore += eo;
+      document.getElementById('goldText').textContent = state.gold.toLocaleString();
+      document.getElementById('oreText').textContent = state.ore.toLocaleString();
+      saveState();
+    }
   }, 1000);
 }
 
@@ -190,7 +210,7 @@ function initBossBattle() {
   const loop = () => {
     if (!bossBattleActive) return;
     if (keys['KeyW'] || keys['ArrowUp']) playerY = Math.max(24, playerY - playerSpeed);
-    if (keys['KeyS'] || keys['ArrowDown']) playerY = Math.min(336, playerY + playerSpeed);
+    if (keys['KeyS'] || keys['ArrowDown']) playerY = Math.min(316, playerY + playerSpeed);
     if (keys['KeyA'] || keys['ArrowLeft']) playerX = Math.max(20, playerX - playerSpeed);
     if (keys['KeyD'] || keys['ArrowRight']) playerX = Math.min(780, playerX + playerSpeed);
     bossX += bossVx; if (bossX < 60 || bossX > 740) bossVx *= -1;
@@ -206,9 +226,9 @@ function initBossBattle() {
       }
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    warningAreas.forEach(wa => { ctx.fillStyle = 'rgba(217,75,75,0.32)'; ctx.strokeStyle = '#ff6b6b'; if (wa.type === 'circle') { ctx.beginPath(); ctx.arc(wa.x, wa.y, wa.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(wa.x, wa.y, wa.w, wa.h); ctx.strokeRect(wa.x, wa.y, wa.w, wa.h); } });
+    warningAreas.forEach(wa => { ctx.fillStyle = 'rgba(212,77,77,0.32)'; ctx.strokeStyle = '#ff6b6b'; if (wa.type === 'circle') { ctx.beginPath(); ctx.arc(wa.x, wa.y, wa.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(wa.x, wa.y, wa.w, wa.h); ctx.strokeRect(wa.x, wa.y, wa.w, wa.h); } });
     ctx.fillStyle = '#a82222'; ctx.beginPath(); ctx.arc(bossX, bossY, 30, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#58b4e3'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6bc4e8'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill();
     document.getElementById('bossHpFill').style.width = `${Math.max(0, (bossHp / b.hp) * 100)}%`;
     document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp)).toLocaleString()} / ${b.hp.toLocaleString()}`;
     document.getElementById('playerDurFill').style.width = `${(state.weapon.curDur / state.weapon.maxDur) * 100}%`;
@@ -239,73 +259,81 @@ function renderStorage() {
 function renderAll() {
   document.getElementById('goldText').textContent = state.gold.toLocaleString();
   document.getElementById('oreText').textContent = state.ore.toLocaleString();
-  const bsEl = document.getElementById('bossStageText'); if (bsEl) bsEl.textContent = `${state.bossStage}/10`;
-  const w = state.weapon, hofBtn = document.getElementById('addHofBtn');
+  const hofBtn = document.getElementById('addHofBtn');
+  const rcBtn = document.getElementById('recraftBtn');
+  const selView = document.getElementById('weaponSelectView');
+
+  // 무기가 없는데 기본 선택된 무기도 없으면 선택창 자동 오픈
+  if (!state.weapon && !state.selectedWeaponType) {
+    renderWeaponSelection();
+    if (selView) selView.classList.remove('hidden');
+  } else if (!state.weapon && state.selectedWeaponType) {
+    spawnSelectedWeapon();
+    saveState();
+  }
+
+  const w = state.weapon;
   if (!w) {
     document.getElementById('weaponSvgBox').innerHTML = `<div style="font-size:3rem;color:var(--muted);">⚒️</div>`;
-    document.getElementById('weaponName').textContent = '제작된 무기 없음';
+    document.getElementById('weaponName').textContent = '무기를 선택해 주세요';
     document.getElementById('weaponName').style.color = 'var(--muted)';
     document.getElementById('weaponMeta').textContent = '상단 [무기 제작/변경] 버튼을 눌러 시작하세요.';
     ['statLevel','statAtk','statMining','statDurability','statCost'].forEach(id => document.getElementById(id).textContent = '-');
     document.getElementById('probBar').innerHTML = '';
     ['enhanceBtn','protectBtn','sellBtn','storeBtn'].forEach(id => document.getElementById(id).disabled = true);
-    hofBtn.classList.add('hidden');
-    const rcBtn = document.getElementById('recraftBtn');
-    if (rcBtn) {
-      const stType = WEAPON_TYPES[state.selectedWeaponType] || WEAPON_TYPES.pickaxe;
-      rcBtn.textContent = `[${stType.name}] 다시 제작`;
-      rcBtn.classList.remove('hidden');
-    }
+    if (hofBtn) hofBtn.classList.add('hidden');
+    if (rcBtn) rcBtn.classList.add('hidden');
   } else {
-    const c = WEAPON_TYPES[w.type], cost = getEnhanceCost(w.level, w.type), p = getProbs(w.level), pc = getProtectCost(w.level, w.type);
+    const c = WEAPON_TYPES[w.type] || WEAPON_TYPES.pickaxe;
+    const cost = getEnhanceCost(w.level, w.type), p = getProbs(w.level), pc = getProtectCost(w.level, w.type);
+    const sell = getSellPrice(w);
     document.getElementById('weaponSvgBox').innerHTML = renderWeaponSvg(w.type, w.level);
     document.getElementById('weaponName').textContent = `+${w.level} ${TIER_NAMES[w.level] || '전설'} ${c.name}`;
     document.getElementById('weaponName').style.color = weaponColor(w.level);
-    document.getElementById('weaponMeta').textContent = c.trait;
+    document.getElementById('weaponMeta').textContent = `${c.trait} · 판매가 ${sell.gold.toLocaleString()}G / ${sell.ore.toLocaleString()} 광석`;
     document.getElementById('statLevel').textContent = `+${w.level} / +${MAX_LEVEL}`;
     document.getElementById('statAtk').textContent = getWeaponAtk(w).toLocaleString();
     document.getElementById('statMining').textContent = getWeaponMining(w).toLocaleString();
     document.getElementById('statDurability').textContent = `${Math.round(w.curDur)} / ${w.maxDur}`;
-    document.getElementById('statCost').textContent = `${cost.gold.toLocaleString()} G + ${cost.ore} ORE`;
-    document.getElementById('probBar').innerHTML = `<span class="badge" style="color:#52d68a;">성공 ${p.succ}%</span><span class="badge">유지 ${p.stay}%</span><span class="badge" style="color:#e5b95c;">하락 ${p.down}%</span><span class="badge" style="color:#f06c6c;">파괴 ${p.brk}%</span>`;
-    document.getElementById('protectBtn').textContent = state.protectOn ? `파괴 방지권 ON (+${pc.gold.toLocaleString()}G +${pc.ore} ORE)` : `파괴 방지권 OFF (+${pc.gold.toLocaleString()}G +${pc.ore} ORE)`;
-    ['enhanceBtn','protectBtn'].forEach(id => document.getElementById(id).disabled = w.level >= MAX_LEVEL);
-    ['sellBtn','storeBtn'].forEach(id => document.getElementById(id).disabled = false);
-    hofBtn.classList.toggle('hidden', w.level < 15);
-    const rcBtn = document.getElementById('recraftBtn');
+    document.getElementById('statCost').textContent = `${cost.gold.toLocaleString()} G + ${cost.ore} 광석`;
+    document.getElementById('probBar').innerHTML = `<span class="badge" style="color:#67d68c;">성공 ${p.succ}%</span><span class="badge">유지 ${p.stay}%</span><span class="badge" style="color:#e8c26b;">하락 ${p.down}%</span><span class="badge" style="color:#e86b6b;">파괴 ${p.brk}%</span>`;
+    document.getElementById('protectBtn').textContent = state.protectOn ? `파괴 방지권 ON (+${pc.gold.toLocaleString()}G +${pc.ore} 광석)` : `파괴 방지권 OFF (+${pc.gold.toLocaleString()}G +${pc.ore} 광석)`;
+    document.getElementById('enhanceBtn').disabled = w.level >= MAX_LEVEL;
+    document.getElementById('protectBtn').disabled = w.level >= MAX_LEVEL;
+    document.getElementById('sellBtn').disabled = false;
+    document.getElementById('storeBtn').disabled = false;
+    if (hofBtn) hofBtn.classList.toggle('hidden', w.level < 15);
     if (rcBtn) rcBtn.classList.add('hidden');
   }
+
   renderDispatchTabs(); renderBossStages(); updateBossBattleView(); renderStorage(); renderHof();
 }
 
-// Event bindings
+// Event Bindings
 const sBtn = document.getElementById('startGameBtn');
-if (sBtn) sBtn.onclick = () => {
-  playBeep(state.soundOn, 520, 0.12, 'triangle');
-  if (window.enterGame) window.enterGame();
-};
-document.getElementById('addHofBtn').onclick = () => {
+if (sBtn) sBtn.onclick = () => { playBeep(state.soundOn, 520, 0.12, 'triangle'); if (window.enterGame) window.enterGame(); };
+
+const hofBtnEvt = document.getElementById('addHofBtn');
+if (hofBtnEvt) hofBtnEvt.onclick = () => {
   if (!state.weapon || state.weapon.level < 15) return;
   const nick = prompt('명예의 전당에 등록할 닉네임을 입력하세요:', 'uk_god');
   if (!nick || !nick.trim()) return;
-  saveHofEntry({
-    name: nick.trim().slice(0, 16),
-    type: state.weapon.type,
-    level: state.weapon.level,
-    atk: getWeaponAtk(state.weapon),
-    date: new Date().toISOString().slice(0, 10)
-  });
+  saveHofEntry({ name: nick.trim().slice(0, 16), type: state.weapon.type, level: state.weapon.level, atk: getWeaponAtk(state.weapon), date: new Date().toISOString().slice(0, 10) });
   addLog(`🏆 명예의 전당 등록 완료! (+${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name})`, 'log-ok');
   renderHof();
 };
-document.getElementById('copyHofBtn').onclick = () => {
+
+const copyHofEvt = document.getElementById('copyHofBtn');
+if (copyHofEvt) copyHofEvt.onclick = () => {
   const list = loadHof();
   if (!list.length) return alert('공유할 기록이 없습니다.');
-  const text = '[전설의 대장간 v3.1.0 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
+  const text = '[전설의 대장간 v3.2.1 명예의 전당]\n' + list.map((it, i) => `${i + 1}. ${it.name} — +${it.level} ${WEAPON_TYPES[it.type]?.name || it.type} (ATK ${it.atk.toLocaleString()})`).join('\n');
   navigator.clipboard?.writeText(text).then(() => alert('명예의 전당 기록을 클립보드에 복사했습니다!'));
 };
+
 window.addEventListener('keydown', e => { if (bossBattleActive) keys[e.code] = true; });
 window.addEventListener('keyup', e => { if (bossBattleActive) keys[e.code] = false; });
+
 document.getElementById('bossCanvas').addEventListener('mousedown', () => {
   if (!bossBattleActive || !state.weapon || Date.now() - lastPlayerAttackTime < 180) return;
   lastPlayerAttackTime = Date.now();
@@ -320,27 +348,39 @@ document.getElementById('weaponSelectBtn').onclick = () => { document.getElement
 document.getElementById('closeSelectBtn').onclick = () => document.getElementById('weaponSelectView').classList.add('hidden');
 document.getElementById('enhanceBtn').onclick = doEnhance;
 document.getElementById('protectBtn').onclick = () => { state.protectOn = !state.protectOn; saveState(); renderAll(); };
-document.getElementById('sellBtn').onclick = () => { if (!state.weapon) return; const s = getSellPrice(state.weapon); state.gold += s.gold; state.ore += s.ore; state.weapon = null; saveState(); renderAll(); };
-document.getElementById('storeBtn').onclick = () => { if (!state.weapon) return; state.storage.push({ ...state.weapon, dispatch: null }); state.weapon = null; saveState(); renderAll(); };
-document.getElementById('soundToggleBtn').onclick = () => { state.soundOn = !state.soundOn; document.getElementById('soundToggleBtn').textContent = state.soundOn ? 'SFX ON' : 'SFX OFF'; saveState(); };
-document.getElementById('resetBtn').onclick = () => { if (confirm('초기화할까요?')) { resetState(); location.reload(); } };
+
+document.getElementById('sellBtn').onclick = () => {
+  if (!state.weapon) return;
+  const s = getSellPrice(state.weapon);
+  const wName = `+${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name}`;
+  state.gold += s.gold; state.ore += s.ore;
+  addLog(`💰 ${wName} 판매 (+${s.gold.toLocaleString()}G / +${s.ore.toLocaleString()} 광석)`, 'log-ok');
+  state.weapon = null;
+  spawnSelectedWeapon();
+  saveState(); renderAll();
+};
+
+document.getElementById('storeBtn').onclick = () => {
+  if (!state.weapon) return;
+  state.storage.push({ ...state.weapon, dispatch: null });
+  addLog(`📦 +${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name} 보관 완료`, 'log-ok');
+  state.weapon = null;
+  spawnSelectedWeapon();
+  saveState(); renderAll();
+};
+
+document.getElementById('soundToggleBtn').onclick = () => {
+  state.soundOn = !state.soundOn;
+  document.getElementById('soundToggleBtn').textContent = state.soundOn ? 'SFX ON' : 'SFX OFF';
+  saveState();
+};
+document.getElementById('resetBtn').onclick = () => { if (confirm('모든 데이터를 초기화할까요?')) { resetState(); location.reload(); } };
 document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
   document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
   btn.classList.add('active');
   ['enhance','hunt','mine','boss','storage','hof'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab));
 });
 
-
-const rcBtnEvt = document.getElementById('recraftBtn');
-if (rcBtnEvt) rcBtnEvt.onclick = () => {
-  if (state.weapon) return;
-  const t = WEAPON_TYPES[state.selectedWeaponType] || WEAPON_TYPES.pickaxe;
-  const maxD = Math.round(t.baseDur * t.durMult);
-  state.weapon = { id: 'W_' + Date.now(), type: t.id, level: 0, curDur: maxD, maxDur: maxD };
-  state.protectOn = false;
-  saveState();
-  addLog(`⚔️ [${t.name}] 재제작 완료!`, 'log-ok');
-  renderAll();
-};
-
-loadState(); startDispatchTimer(); renderAll();
+loadState();
+startDispatchTimer();
+renderAll();
