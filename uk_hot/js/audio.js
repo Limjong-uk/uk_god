@@ -15,7 +15,5 @@ export function playBeep(enabled, freq, dur = 0.08, type = 'sine', vol = 0.08) {
     gain.connect(audioCtx.destination);
     osc.start();
     osc.stop(audioCtx.currentTime + dur);
-  } catch (e) {
-    // 브라우저 자동재생 정책 무시
-  }
+  } catch (e) {}
 }
