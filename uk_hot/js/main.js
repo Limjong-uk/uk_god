@@ -1,3 +1,4 @@
+import { initBoss3D, updateBoss3D, disposeBoss3D } from './boss3d.js';
 import { MAX_LEVEL, WEAPON_TYPES, TIER_NAMES, HUNT_STAGES, MINE_STAGES, BOSS_STAGES, getEnhanceCost, getProtectCost, getSellPrice, getProbs } from './config.js';
 import { playBeep } from './audio.js';
 import { renderWeaponSvg, weaponColor } from './graphics.js';
@@ -174,6 +175,27 @@ function startDispatchTimer() {
   }, 1000);
 }
 
+
+let selectedBossWeaponRef = null;
+function getActiveBossWeapon() {
+  const sel = document.getElementById('bossEquipSelect');
+  if (!sel || !sel.value || sel.value === 'main') return state.weapon;
+  return state.storage.find(w => w.id === sel.value) || state.weapon;
+}
+function renderBossEquipSelect() {
+  const sel = document.getElementById('bossEquipSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '';
+  if (state.weapon) {
+    sel.innerHTML += `<option value="main">[장착중] +${state.weapon.level} ${WEAPON_TYPES[state.weapon.type].name} (ATK ${getWeaponAtk(state.weapon)})</option>`;
+  }
+  state.storage.forEach(w => {
+    sel.innerHTML += `<option value="${w.id}">[보관함] +${w.level} ${WEAPON_TYPES[w.type].name} (ATK ${getWeaponAtk(w)})</option>`;
+  });
+  if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+}
+
 function renderBossStages() {
   const wrap = document.getElementById('bossStageSelector');
   if (!wrap) return; wrap.innerHTML = '';
@@ -206,7 +228,8 @@ function initBossBattle() {
   if (!b || !state.weapon) return;
   bossBattleActive = true; bossHp = b.hp; playerX = 400; playerY = 260; bossX = 400; bossY = 100; bossVx = 2.6;
   warningAreas = []; bossPatternTimer = 0; document.getElementById('startBossBtn').disabled = true;
-  const canvas = document.getElementById('bossCanvas'), ctx = canvas.getContext('2d');
+  const has3D = initBoss3D('boss3dWrap', currentBossId);
+  const canvas = document.getElementById('bossCanvas'), ctx = canvas ? canvas.getContext('2d') : null;
   const loop = () => {
     if (!bossBattleActive) return;
     if (keys['KeyW'] || keys['ArrowUp']) playerY = Math.max(24, playerY - playerSpeed);
@@ -225,10 +248,10 @@ function initBossBattle() {
         warningAreas.splice(i, 1);
       }
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (has3D) { updateBoss3D(playerX, playerY, bossX, bossPatternTimer); } else if (ctx) { ctx.clearRect(0, 0, canvas.width, canvas.height);
     warningAreas.forEach(wa => { ctx.fillStyle = 'rgba(212,77,77,0.32)'; ctx.strokeStyle = '#ff6b6b'; if (wa.type === 'circle') { ctx.beginPath(); ctx.arc(wa.x, wa.y, wa.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(wa.x, wa.y, wa.w, wa.h); ctx.strokeRect(wa.x, wa.y, wa.w, wa.h); } });
     ctx.fillStyle = '#a82222'; ctx.beginPath(); ctx.arc(bossX, bossY, 30, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#6bc4e8'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6bc4e8'; ctx.beginPath(); ctx.arc(playerX, playerY, 13, 0, Math.PI * 2); ctx.fill(); }
     document.getElementById('bossHpFill').style.width = `${Math.max(0, (bossHp / b.hp) * 100)}%`;
     document.getElementById('bossHpText').textContent = `${Math.max(0, Math.round(bossHp)).toLocaleString()} / ${b.hp.toLocaleString()}`;
     document.getElementById('playerDurFill').style.width = `${(state.weapon.curDur / state.weapon.maxDur) * 100}%`;
@@ -306,7 +329,7 @@ function renderAll() {
     if (rcBtn) rcBtn.classList.add('hidden');
   }
 
-  renderDispatchTabs(); renderBossStages(); updateBossBattleView(); renderStorage(); renderHof();
+  renderDispatchTabs(); renderBossStages(); renderBossEquipSelect(); updateBossBattleView(); renderStorage(); renderHof();
 }
 
 // Event Bindings
