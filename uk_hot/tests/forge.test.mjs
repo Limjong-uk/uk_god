@@ -6,7 +6,7 @@ import {
   buyTickets,
   attemptEnhance,
 } from "../js/forge.js";
-import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=120";
+import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=12030";
 import { renderWeaponSvg, weaponGrade } from "../js/graphics.js";
 const fresh = (overrides) => ({
   gold: 1e8,
@@ -57,7 +57,7 @@ test("success and stay consume neither ticket, with both protections enabled", (
     assert.equal(s.ore, before.ore - cost.ore);
   }
 });
-test("destruction protection spends exactly one destruction ticket and preserves level and durability", () => {
+test("destruction protection spends three destruction tickets and preserves level and durability", () => {
   const s = fresh({ protectOn: true, downgradeProtectOn: true }),
     w = structuredClone(s.weapon);
   assert.deepEqual(attemptEnhance(s, 99.9), {
@@ -66,7 +66,7 @@ test("destruction protection spends exactly one destruction ticket and preserves
     ticket: "destroy",
   });
   assert.deepEqual(s.weapon, w);
-  assert.deepEqual(s.tickets, { destroy: 2, downgrade: 4 });
+  assert.deepEqual(s.tickets, { destroy: 0, downgrade: 4 });
 });
 test("downgrade protection spends only a downgrade ticket", () => {
   const s = fresh({ protectOn: true, downgradeProtectOn: true }),
@@ -74,7 +74,7 @@ test("downgrade protection spends only a downgrade ticket", () => {
     w = structuredClone(s.weapon);
   assert.equal(attemptEnhance(s, p.succ + p.stay + 0.1).ticket, "downgrade");
   assert.deepEqual(s.weapon, w);
-  assert.deepEqual(s.tickets, { destroy: 3, downgrade: 3 });
+  assert.deepEqual(s.tickets, { destroy: 3, downgrade: 1 });
 });
 test("OFF does not consume stock and permits the corresponding failure", () => {
   const s = fresh();
@@ -104,7 +104,7 @@ test("enabled but empty protection blocks before charging, even on a possible su
   }
 });
 test("the final ticket stays ON after use and after normalization, blocking the next attempt", () => {
-  const s = fresh({ protectOn: true, tickets: { destroy: 1, downgrade: 0 } });
+  const s = fresh({ protectOn: true, tickets: { destroy: 3, downgrade: 0 } });
   attemptEnhance(s, 99.9);
   normalizeInventory(s);
   assert.equal(s.protectOn, true);
@@ -126,7 +126,7 @@ test("insufficient resources, max level and invalid rolls cannot change state", 
     { gold: 0 },
     { ore: 0 },
     { weapon: null },
-    { weapon: { type: "sword", level: 25 } },
+    { weapon: { type: "sword", level: 30 } },
   ]) {
     const s = fresh(override),
       before = structuredClone(s);
@@ -150,10 +150,10 @@ test("old saves get zero inventory; invalid counts never become spendable ticket
     assert.deepEqual(s.tickets, { destroy: 0, downgrade: 0 });
   }
 });
-test("all 130 weapon variants use unique paint-server IDs", () => {
+test("all 155 weapon variants use unique paint-server IDs", () => {
   const ids = new Set();
   for (const type of ["sword", "spear", "axe", "pickaxe", "scythe"])
-    for (let level = 0; level <= 25; level++) {
+    for (let level = 0; level <= 30; level++) {
       const svg = renderWeaponSvg(type, level);
       for (const [, id] of svg.matchAll(/id="([^"]+)"/g)) {
         assert.equal(ids.has(id), false);
@@ -177,7 +177,7 @@ test("save/load preserves inventory, toggles, weapon progression and permanent b
     tickets: { destroy: 9, downgrade: 12 },
     protectOn: true,
     downgradeProtectOn: true,
-    weapon: { id: "saved", type: "sword", level: 25 },
+    weapon: { id: "saved", type: "sword", level: 30 },
     bossStage: 9,
     hasCrafted25Tier4: true,
   });
@@ -207,4 +207,50 @@ test("save/load preserves inventory, toggles, weapon progression and permanent b
   assert.equal(state.weapon.level, 12);
   assert.equal(state.protectOn, false);
   assert.ok(map.has(SAVE_KEY));
+});
+
+import {
+  migrateThirty,
+  collectionBonus,
+  isInfiniteDur,
+} from "../js/state.js?v=12030";
+import { getSellPrice, WEAPON_TYPES } from "../js/config.js?v=12030";
+test("one legacy grant, including retired winners and stored gear", () => {
+  for (const source of [
+    { bossStage: 10 },
+    { storage: [{ level: 25 }] },
+    { hasCrafted25Tier4: true },
+  ]) {
+    const s = fresh({ storage: [], ...source });
+    assert.ok(migrateThirty(s));
+    assert.equal(s.gold, 100050000);
+    assert.equal(migrateThirty(s), false);
+    assert.deepEqual(s.tickets, { destroy: 23, downgrade: 24 });
+    if (s.storage.length) assert.ok(isInfiniteDur(s.storage[0]));
+  }
+  const s = fresh({ storage: [] });
+  assert.equal(migrateThirty(s), false);
+  s.weapon.level = 25;
+  assert.equal(migrateThirty(s), false);
+  assert.equal(isInfiniteDur(s.weapon), false);
+  assert.equal(getSellPrice({ level: 0 }).gold, 0);
+});
+test("60 protected failures force +30 without stock", () => {
+  const s = fresh({
+    protectOn: true,
+    tickets: { destroy: 1200, downgrade: 0 },
+  });
+  s.weapon.level = 29;
+  for (let i = 0; i < 60; i++)
+    assert.equal(attemptEnhance(s, 99).outcome, "protected");
+  assert.equal(s.tickets.destroy, 0);
+  assert.equal(attemptEnhance(s, 99).outcome, "success");
+  assert.ok(isInfiniteDur(s.weapon));
+  const storage = Object.keys(WEAPON_TYPES).map((type) => ({
+    type,
+    level: 30,
+  }));
+  assert.equal(collectionBonus({ storage }), 50);
+  storage[1].level = 20;
+  assert.equal(collectionBonus({ storage }), 10);
 });

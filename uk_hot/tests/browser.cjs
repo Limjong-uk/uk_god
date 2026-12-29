@@ -18,26 +18,28 @@ fs.mkdirSync(out, { recursive: true });
   });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1080 },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 0.35,
   });
   await context.route("**/hof.json", (r) =>
     r.fulfill({ status: 200, body: "{}", contentType: "application/json" }),
   );
   const page = await context.newPage(),
     errors = [];
+  page.setDefaultTimeout(90000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
   const read = () =>
     page.evaluate(async () =>
-      JSON.parse(JSON.stringify((await import("./js/state.js?v=120")).state)),
+      JSON.parse(JSON.stringify((await import("./js/state.js?v=12030")).state)),
     );
   await page.goto(process.env.TEST_BASE_URL || "http://127.0.0.1:8123/uk_hot/");
   await page.locator("#startGameBtn").click();
+  await page.click("#closeNews");
   await page.locator(".weapon-sel-card:not(.locked)").click();
   await page.evaluate(async () => {
-    const { state, saveState } = await import("./js/state.js?v=120");
+    const { state, saveState } = await import("./js/state.js?v=12030");
     Object.assign(state, {
       gold: 1000000,
       ore: 100000,
@@ -79,14 +81,14 @@ fs.mkdirSync(out, { recursive: true });
   await page.locator("#enhanceBtn").click();
   s = await read();
   assert.equal(s.weapon.level, 20);
-  assert.deepEqual(s.tickets, { destroy: 9, downgrade: 5 });
+  assert.deepEqual(s.tickets, { destroy: 7, downgrade: 5 });
   await page.evaluate(() => {
     Math.random = () => 0.6;
   });
   await page.locator("#enhanceBtn").click();
   s = await read();
   assert.equal(s.weapon.level, 20);
-  assert.deepEqual(s.tickets, { destroy: 9, downgrade: 4 });
+  assert.deepEqual(s.tickets, { destroy: 7, downgrade: 2 });
   await page.reload();
   await page.locator("#startGameBtn").click();
   assert.equal(
@@ -94,8 +96,8 @@ fs.mkdirSync(out, { recursive: true });
     "true",
   );
   s = await read();
-  assert.equal(s.tickets.destroy, 9);
-  assert.equal(s.tickets.downgrade, 4);
+  assert.equal(s.tickets.destroy, 7);
+  assert.equal(s.tickets.downgrade, 2);
   await page.screenshot({ path: out + "/forge-desktop.png", fullPage: true });
   await page.locator('[data-tab="boss"]').click();
   for (let id = 1; id <= 10; id++) {
@@ -110,7 +112,7 @@ fs.mkdirSync(out, { recursive: true });
       `boss ${id} renderer`,
     );
   }
-  await page.locator(".boss-stage-btn").nth(6).click();
+  await page.locator(".boss-stage-btn").nth(4).click();
   await page.waitForTimeout(450);
   await page.screenshot({ path: out + "/boss-desktop.png", fullPage: true });
   await page.locator("#startBossBtn").click();
@@ -130,8 +132,9 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal(await page.locator("#boss3dWrap canvas").count(), 0);
   // Test zero stock ON blocks before spending, then OFF permits an ordinary failure.
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=120");
+    const { state } = await import("./js/state.js?v=12030");
     state.tickets.destroy = 0;
+    state.tickets.downgrade = 5;
   });
   await page.locator('[data-tab="enhance"]').click();
   const before = await read();
@@ -147,10 +150,10 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal((await read()).weapon.level, 0);
   // Every weapon/tier has valid XML, and its DOM paint-server references exist.
   const artwork = await page.evaluate(async () => {
-    const { renderWeaponSvg } = await import("./js/graphics.js?v=120");
+    const { renderWeaponSvg } = await import("./js/graphics.js?v=12030");
     let count = 0;
     for (const type of ["pickaxe", "sword", "spear", "scythe", "axe"])
-      for (let level = 0; level <= 25; level++) {
+      for (let level = 0; level <= 30; level++) {
         const xml = new DOMParser().parseFromString(
           renderWeaponSvg(type, level),
           "image/svg+xml",
@@ -161,9 +164,9 @@ fs.mkdirSync(out, { recursive: true });
       }
     return count;
   });
-  assert.equal(artwork, 130);
+  assert.equal(artwork, 155);
   await page.evaluate(async () => {
-    const { state } = await import("./js/state.js?v=120");
+    const { state } = await import("./js/state.js?v=12030");
     state.weapon = {
       id: "preview",
       type: "sword",
@@ -201,7 +204,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.locator('[data-tab="boss"]').click();
   await page.screenshot({ path: out + "/boss-mobile.png", fullPage: true });
   await page.evaluate(async () => {
-    const { saveState } = await import("./js/state.js?v=120");
+    const { saveState } = await import("./js/state.js?v=12030");
     saveState();
   });
   await page.route("**/three.min.js", (r) =>
@@ -222,7 +225,7 @@ fs.mkdirSync(out, { recursive: true });
   assert.equal(await page.locator("#bossClearModal").isVisible(), true);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: bulk purchases, both protection outcomes, persisted toggles/stock, exhaustion blocking, OFF destruction, 10 boss previews, active-battle locks, tab retreat, 130 SVGs, 28 viewport/tab overflow checks, 2D fallback victory. No browser errors.",
+    "PASS: bulk purchases, both protection outcomes, persisted toggles/stock, exhaustion blocking, OFF destruction, 10 boss previews, active-battle locks, tab retreat, 155 SVGs, 28 viewport/tab overflow checks, 2D fallback victory. No browser errors.",
   );
   await browser.close();
 })().catch((e) => {

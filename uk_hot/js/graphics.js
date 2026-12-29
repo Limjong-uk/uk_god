@@ -1,4 +1,4 @@
-import { TIER_NAMES } from "./config.js?v=120";
+import { TIER_NAMES } from "./config.js?v=12030";
 let serial = 0;
 export const WEAPON_GRADES = [
   "거친 철",
@@ -12,7 +12,7 @@ export function weaponGrade(level) {
   return Math.min(5, Math.floor(Math.max(0, level) / 5));
 }
 export function weaponColor(level) {
-  return "#936348 #889396 #bed1d9 #ffa67c #b9d3ef #edffff #ed9852 #e9f8ff #7bfbbe #49caff #ff493a #ffe54c #86f8ff #a468ff #fff0a2 #ff6541 #74daff #c895ff #47ffda #ffa939 #fff4ad #e276ff #ff9859 #fff6cf #71edff #ffdc77".split(
+  return "#936348 #889396 #bed1d9 #ffa67c #b9d3ef #edffff #ed9852 #e9f8ff #7bfbbe #49caff #ff493a #ffe54c #86f8ff #a468ff #fff0a2 #ff6541 #74daff #c895ff #47ffda #ffa939 #fff4ad #e276ff #ff9859 #fff6cf #71edff #ffdc77 #bd81ff #ff375d #efffff #77baff #ffea96".split(
     " ",
   )[level];
 }
@@ -44,6 +44,11 @@ const profiles = [
   "M0 12Q49 8 58 -30L37 -16L43 -56L20 -29L14 -61L9 -12Z",
   "M0 4C49 -57 74 26 31 14C10 9 12 -20 0 -6L0 4M18 -2C43 16 55 -8 37 -11Q27 -12 18 -2Z",
   "M0 16L64 -12L43 -15L61 -40L33 -29L40 -72L19 -39L11 -64L5 -19Z",
+  "M0 14L52 -3L26 -14L51 -60L12 -30Z",
+  "M0 9L66 0L32 -18L55 -47L19 -31L9 -73Z",
+  "M0 10Q58 8 67 -48L39 -22L48 -70L15 -26Z",
+  "M0 12L63 -31L29 -23L24 -75L10 -31Z",
+  "M0 17L72 -4L50 -16L67 -46L32 -27L38 -76L15 -40L9 -69Z",
 ];
 function evolution(type, n, c, metal, trim) {
   if (!n) return ["", ""];
@@ -86,18 +91,19 @@ function evolution(type, n, c, metal, trim) {
       "M0 -2C-35 -48 35 -48 0 -2C-35 37 35 37 0 -2",
       "M0 0L-5 -24L-18 -26L-5 -30L0 -54L5 -30L18 -26L5 -24Z",
     ];
-    const count = [7, 5, 6, 9, 4, 8, 10, 11, 5, 6, 12, 8, 16, 10, 4, 12][
-      n - 10
-    ];
+    const count = [
+      7, 5, 6, 9, 4, 8, 10, 11, 5, 6, 12, 8, 16, 10, 4, 12, 7, 11, 8, 16, 20,
+    ][n - 10];
     sky = repeat(
       count,
       (i) =>
-        `<path d="${motifs[n - 10]}" transform="rotate(${(i * 360) / count + n * 7} 150 150) translate(150 ${n === 24 ? 55 : 65 + (i % 3) * 6}) scale(${i % 2 ? 0.72 : 1})" fill="${[12, 24].includes(n) ? "none" : c}" fill-rule="evenodd" fill-opacity=".23" stroke="${c}" stroke-opacity=".75" stroke-width="1.5"/>`,
+        `<path d="${motifs[n > 25 ? [11, 0, 4, 7, 15][n - 26] : n - 10]}" transform="rotate(${(i * 360) / count + n * 7} 150 150) translate(150 ${n === 24 ? 55 : 65 + (i % 3) * 6}) scale(${i % 2 ? 0.72 : 1})" fill="${[12, 24].includes(n) ? "none" : c}" fill-rule="evenodd" fill-opacity=".23" stroke="${c}" stroke-opacity=".75" stroke-width="1.5"/>`,
     );
     if ([13, 14, 17, 19, 20, 21, 23, 25].includes(n))
       sky += orbit(108, n === 17 ? 37 : 108, 25);
     if (n >= 21) sky += orbit(132, 43, -36) + orbit(124, 32, 55);
-    if (n === 25)
+    if (n >= 26) sky += orbit(116, 62, n * 31) + orbit(96, 96, 0);
+    if (n === 25 || n === 30)
       sky +=
         orbit(129, 129, 0) +
         repeat(

@@ -1,4 +1,10 @@
-import { MAX_LEVEL, getEnhanceCost, getProbs } from "./config.js?v=120";
+import {
+  MAX_LEVEL,
+  ticketCost,
+  ceiling,
+  getEnhanceCost,
+  getProbs,
+} from "./config.js?v=12030";
 
 export const SHOP_ITEMS = {
   destroy: {
@@ -61,15 +67,20 @@ export function attemptEnhance(state, roll = Math.random() * 100) {
     return { ok: false, message: "강화 가능한 무기가 없습니다." };
   if (!Number.isFinite(roll) || roll < 0 || roll >= 100)
     return { ok: false, message: "강화 판정 오류" };
-  const p = getProbs(w.level);
+  const target = w.level + 1,
+    need = ticketCost(target);
+  const forced = (state.pity?.[w.type]?.[target] || 0) >= ceiling(target);
+  const p = forced
+    ? { succ: 100, stay: 0, down: 0, brk: 0 }
+    : getProbs(w.level);
   for (const [type, on, risk] of [
     ["destroy", state.protectOn, p.brk],
     ["downgrade", state.downgradeProtectOn, p.down],
   ]) {
-    if (on && risk > 0 && state.tickets[type] < 1)
+    if (on && risk > 0 && state.tickets[type] < need)
       return {
         ok: false,
-        message: `${SHOP_ITEMS[type].name}이 없습니다. 상점에서 구매하거나 사용을 OFF로 바꿔 주세요.`,
+        message: `${SHOP_ITEMS[type].name} ${need}장이 필요합니다. 상점에서 구매하거나 사용을 OFF로 바꿔 주세요.`,
       };
   }
   const cost = getEnhanceCost(w.level, w.type);
@@ -88,10 +99,14 @@ export function attemptEnhance(state, roll = Math.random() * 100) {
         : roll < p.succ + p.stay + p.down
           ? "downgrade"
           : "destroy";
+  state.pity ??= {};
+  const failures = (state.pity[w.type] ??= {});
+  if (outcome === "success") delete failures[target];
+  else if (target >= 21) failures[target] = (failures[target] || 0) + 1;
   const enabled =
     outcome === "destroy" ? state.protectOn : state.downgradeProtectOn;
   if ((outcome === "destroy" || outcome === "downgrade") && enabled) {
-    state.tickets[outcome]--;
+    state.tickets[outcome] -= need;
     return { ok: true, outcome: "protected", ticket: outcome };
   }
   if (outcome === "success") w.level++;

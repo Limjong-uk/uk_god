@@ -4,10 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>전설의 대장간 v1.2.0 — uk_god</title>
-    <link rel="stylesheet" href="./css/style.css?v=120" />
+    <link rel="stylesheet" href="./css/style.css?v=12030" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   </head>
   <body>
+ <dialog id="news" style="background:#182228;color:#f0e7d8;border:1px solid #bb9566;border-radius:14px;padding:26px;max-width:min(92vw,480px)">
+ <small style="color:#eab37d">v1.2.0 · 초월 업데이트</small><h2>+30강에 도전하세요</h2>
+ <p>① 최대 강화가 +25에서 +30으로 확장됐습니다.</p>
+ <p>② 보스가 강해지고 강화 성공률이 낮아졌습니다.</p>
+ <p>③ 기존 +25강 달성자와 엔딩 유저에게 50,000G와 방지권 각 20장을 지급합니다.</p>
+ <button id="closeNews" class="btn btn-primary btn-full">대장간 입장</button></dialog>
     <!-- 시작 타이틀 화면 -->
     <div id="titleScreen" class="title-screen">
       <canvas id="titleCanvas" class="title-canvas"></canvas>
@@ -254,7 +260,7 @@
 
               <div class="prob-bar" id="probBar"></div>
 
-              <div class="action-stack">
+              <div id="pity" class="subtitle"></div><div class="action-stack">
                 <button class="btn btn-primary btn-full" id="enhanceBtn">
                   무기 강화하기 <span>↗</span>
                 </button>
@@ -284,7 +290,7 @@
                   </button>
                 </div>
                 <p class="protection-hint">
-                  ON인 방지권은 해당 실패 발생 시에만 1장 소모됩니다.<br />방지권이
+                  ON인 방지권은 해당 실패 발생 시에만 단계별 수량만큼 소모됩니다.<br />방지권이
                   부족하면 강화가 중단됩니다.
                   <button
                     class="text-link"
@@ -342,7 +348,7 @@
           <div class="panel-head">
             <h3>보스 토벌 / THE RAID</h3>
             <p class="subtitle">
-              WASD / 방향키 이동 · 클릭 / Space 공격 · 30초 안에 처치 · 내구도 소모 없음 · 장판 피격 시 1.5초 공격 불가
+              WASD / 방향키 이동 · 클릭 / Space 공격 · 30초 안에 처치 · 내구도 소모 없음 · 장판 피격 시 1.5~3초 공격 불가
             </p>
             <div class="boss-stage-selector" id="bossStageSelector"></div>
           </div>
@@ -446,7 +452,7 @@
             <b>방지권 사용 안내</b>
             <p>
               구매한 방지권은 보관함에 영구 보관됩니다. 강화소에서 종류별 ON /
-              OFF를 선택하세요. 파괴 또는 하락이 발생할 때 해당 방지권만 1장
+              OFF를 선택하세요. 파괴 또는 하락이 발생할 때 해당 방지권만 단계별 필요 수량만큼
               사용하며, 성공·유지 시에는 소모하지 않습니다. 강화 외 내구도
               소진에는 적용되지 않습니다.
             </p>
@@ -486,7 +492,7 @@
       </section>
     </div>
 
-    <script type="module" src="./js/main.js?v=120"></script>
+    <script type="module" src="./js/main.js?v=12030"></script>
 
     <div
       id="bossClearModal"

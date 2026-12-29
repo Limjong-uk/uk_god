@@ -1,3 +1,5 @@
+import { ticketCost, ceiling } from "./config.js?v=12030";
+import { migrateThirty, collectionBonus } from "./state.js?v=12030";
 import {
   MAX_LEVEL,
   WEAPON_TYPES,
@@ -8,14 +10,14 @@ import {
   getEnhanceCost,
   getSellPrice,
   getProbs,
-} from "./config.js?v=120";
-import { playBeep } from "./audio.js?v=120";
+} from "./config.js?v=12030";
+import { playBeep } from "./audio.js?v=12030";
 import {
   renderWeaponSvg,
   weaponColor,
   weaponGrade,
   WEAPON_GRADES,
-} from "./graphics.js?v=120";
+} from "./graphics.js?v=12030";
 import {
   state,
   saveState,
@@ -28,20 +30,20 @@ import {
   getWeaponMining,
   getWeaponMaxDur,
   isInfiniteDur,
-} from "./state.js?v=120";
+} from "./state.js?v=12030";
 import {
   initBoss3D,
   updateBoss3D,
   disposeBoss3D,
   hitBoss3D,
-} from "./boss3d.js?v=120";
+} from "./boss3d.js?v=12030";
 
 import {
   SHOP_ITEMS,
   normalizeInventory,
   buyTickets,
   attemptEnhance,
-} from "./forge.js?v=120";
+} from "./forge.js?v=12030";
 
 let dispatchInterval = null;
 let activeTab = "enhance";
@@ -167,7 +169,7 @@ function doEnhance() {
       w.curDur = Math.min(w.curDur, w.maxDur);
       message = `강화 단계 하락 · +${w.level}`;
     } else if (result.outcome === "protected") {
-      message = `${SHOP_ITEMS[result.ticket].name} 1장 사용 · +${w.level} 유지`;
+      message = `${SHOP_ITEMS[result.ticket].name} ${ticketCost(w.level + 1)}장 사용 · +${w.level} 유지`;
     } else message = `강화 단계 유지 · +${w.level}`;
     playBeep(state.soundOn, 300, 0.12, "sine");
   }
@@ -432,12 +434,13 @@ function getBossAttackPower() {
     (w) => w.type !== state.weapon.type && !w.dispatch,
   );
   return Math.round(
-    getWeaponAtk(state.weapon) +
-      support.reduce(
-        (sum, w) =>
-          sum + Math.min(getWeaponAtk(w), getWeaponAtk(state.weapon)) * 0.1,
-        0,
-      ),
+    (1 + collectionBonus(state) / 100) *
+      (getWeaponAtk(state.weapon) +
+        support.reduce(
+          (sum, w) =>
+            sum + Math.min(getWeaponAtk(w), getWeaponAtk(state.weapon)) * 0.1,
+          0,
+        )),
   );
 }
 
@@ -480,11 +483,11 @@ function renderBossLoadout() {
     sel.disabled = main || bossBattleActive;
     sel.onchange = () => {
       bossLoadout[wt.id] = sel.value;
-      totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
+      totalEl.textContent = `5종 수집 +${collectionBonus(state)}% · 예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
     };
     grid.appendChild(sel);
   });
-  totalEl.textContent = `예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
+  totalEl.textContent = `5종 수집 +${collectionBonus(state)}% · 예상 평타 데미지: ${getBossAttackPower().toLocaleString()}`;
 }
 
 function syncBoss10UnlockHistory() {
@@ -627,14 +630,59 @@ function initBossBattle() {
       bossX += bossVx;
       if (bossX < 60 || bossX > 740) bossVx *= -1;
 
-      if (++bossPatternTimer % (82 - b.id * 3) === 0) {
-        warningAreas.push(
-          Math.random() < 0.5
-            ? { type: "circle", x: playerX, y: playerY, r: 68, timer: 42 }
-            : { type: "rect", x: 0, y: playerY - 21, w: 800, h: 42, timer: 42 },
-        );
+      const rage = b.id === 10 && bossHp < b.hp / 2;
+      const period = rage ? 48 : 88 - b.id * 3;
+      bossPatternTimer++;
+      if (bossPatternTimer % period === 0) {
+        const wave = Math.floor(bossPatternTimer / period);
+        const mode = b.id === 10 ? 1 + (wave % 5) : Math.ceil(b.id / 2);
+        const circle = (x, y, r, timer = 42) =>
+          warningAreas.push({ type: "circle", x, y, r, timer });
+        const stripe = (x, y, w, h) =>
+          warningAreas.push({ type: "rect", x, y, w, h, timer: 42 });
+        if (mode === 1)
+          wave % 2
+            ? circle(playerX, playerY, 65)
+            : stripe(0, playerY - 22, 800, 44);
+        if (mode === 2)
+          for (let i = 0; i < 3; i++)
+            circle(playerX + (i - 1) * 93, playerY, 55, 42 + i * 7);
+        if (mode === 3) {
+          stripe(0, playerY - 24, 800, 48);
+          stripe(playerX - 24, 0, 48, 360);
+          circle(playerX, playerY, 78);
+        }
+        if (mode === 4) {
+          const angle = Math.atan2(playerY - bossY, playerX - bossX);
+          for (let i = 1; i <= 11; i++)
+            circle(
+              bossX + i * 47 * Math.cos(angle),
+              bossY + i * 47 * Math.sin(angle),
+              36,
+              34 + i * 2,
+            );
+          bossVx = Math.sign(playerX - bossX || 1) * 5;
+        } else bossVx = Math.sign(bossVx) * 2.6;
+        if (mode === 5) {
+          bossX = bossX < 400 ? 590 : 210;
+          circle(800 - bossX, bossY, 88);
+          circle(playerX, playerY, 82);
+        }
+        if (rage) stripe(0, playerY - 24, 800, 48);
       }
-
+      for (const zone of warningAreas)
+        if (zone.type === "circle" && zone.timer > 31) {
+          if (b.id === 3 || b.id === 4) {
+            zone.x += (playerX - zone.x) * 0.045;
+            zone.y += (playerY - zone.y) * 0.045;
+          }
+          if (b.id >= 7 && zone.r === 36) {
+            const dx = zone.x - bossX,
+              dy = zone.y - bossY;
+            zone.x -= dy * 0.012;
+            zone.y += dx * 0.012;
+          }
+        }
       for (let i = warningAreas.length - 1; i >= 0; i--) {
         const wa = warningAreas[i];
         if (--wa.timer <= 0) {
@@ -646,7 +694,9 @@ function initBossBattle() {
                 playerY >= wa.y &&
                 playerY <= wa.y + wa.h;
           if (hit) {
-            stunnedUntil = now + 1500;
+            stunnedUntil =
+              now +
+              (b.id <= 3 ? 1500 : b.id <= 6 ? 2000 : b.id <= 9 ? 2500 : 3000);
             playBeep(state.soundOn, 150, 0.2, "sawtooth", 0.14);
           }
           warningAreas.splice(i, 1);
@@ -692,13 +742,19 @@ function initBossBattle() {
     document.getElementById("raidStatus").textContent =
       now < stunnedUntil
         ? "피격 · 공격 불가 " + ((stunnedUntil - now) / 1000).toFixed(1) + "초"
-        : "남은 시간 " + (left / 1000).toFixed(1) + "초";
+        : (b.id === 10 && bossHp < b.hp / 2 ? "광폭화 · " : "") +
+          "남은 시간 " +
+          (left / 1000).toFixed(1) +
+          "초";
     if (!left || bossHp <= 0) {
       bossBattleActive = false;
       document.getElementById("startBossBtn").disabled = false;
       if (bossHp <= 0) {
-        state.gold += b.rewardGold;
-        state.ore += b.rewardOre;
+        const first = currentBossId > state.bossStage;
+        const gold = b.rewardGold * (first ? 1 : 0.2),
+          ore = b.rewardOre * (first ? 1 : 0.2);
+        state.gold += gold;
+        state.ore += ore;
         if (currentBossId > state.bossStage) {
           state.bossStage = currentBossId;
           if (b.unlockWeapon && !state.unlockedWeapons.includes(b.unlockWeapon))
@@ -712,8 +768,8 @@ function initBossBattle() {
           if (ct) ct.textContent = `STAGE ${currentBossId} CLEAR!`;
           if (cd)
             cd.innerHTML =
-              `<b>${b.name}</b> 처치 완료!<br/>보상: +${b.rewardGold.toLocaleString()}G / +${b.rewardOre.toLocaleString()} 광석` +
-              (b.unlockWeapon
+              `<b>${b.name}</b> 처치 완료!<br/>${first ? "최초 보상" : "재도전 보상 20%"}: +${gold.toLocaleString()}G / +${ore.toLocaleString()} 광석` +
+              (first && b.unlockWeapon
                 ? `<br/><span style="color:#67d68c;">🎉 신규 무기 [${WEAPON_TYPES[b.unlockWeapon].name}] 해금!</span>`
                 : "");
           cm.classList.remove("hidden");
@@ -759,6 +815,14 @@ function handleBossAttack() {
 }
 
 function renderStorage() {
+  const bonus = collectionBonus(state);
+  document.querySelector("#tab-storage .section-label").textContent =
+    "보관 무기 · 5종 수집 보너스 +" +
+    bonus +
+    "%" +
+    (bonus === 50 ? " · 칭호 [불멸의 대장장이]" : "") +
+    " · 5종 모두 +15/20/25/28/30 달성 시 토벌 공격력 +5/10/20/30/50%";
+
   const g = document.getElementById("storageGrid");
   if (!g) return;
   g.innerHTML = "";
@@ -818,7 +882,22 @@ function renderAll() {
   } else {
     const c = WEAPON_TYPES[w.type] || WEAPON_TYPES.pickaxe;
     const cost = getEnhanceCost(w.level, w.type);
-    const p = getProbs(w.level);
+    const target = w.level + 1,
+      cap = ceiling(target),
+      fail = state.pity?.[w.type]?.[target] || 0;
+    const forced = fail >= cap;
+    const p = forced
+      ? { succ: 100, stay: 0, down: 0, brk: 0 }
+      : getProbs(w.level);
+    document.getElementById("pity").textContent =
+      w.level === MAX_LEVEL
+        ? "초월 달성 · 무한 내구도"
+        : forced
+          ? "다음 강화 확정 성공 · 방지권 불필요"
+          : (p.down
+              ? "해당 실패 시 방지권 " + ticketCost(target) + "장 소모"
+              : "하락·파괴 위험 없음") +
+            (isFinite(cap) ? " · 확정 강화 누적 " + fail + "/" + cap : "");
     const sell = getSellPrice(w);
     document.getElementById("weaponSvgBox").innerHTML = renderWeaponSvg(
       w.type,
@@ -837,11 +916,17 @@ function renderAll() {
       getWeaponMining(w).toLocaleString();
     document.getElementById("statDurability").textContent = formatDur(w);
     document.getElementById("statCost").textContent =
-      `${cost.gold.toLocaleString()} G + ${cost.ore} 광석`;
+      w.level === MAX_LEVEL
+        ? "—"
+        : `${cost.gold.toLocaleString()} G + ${cost.ore} 광석`;
     document.getElementById("probBar").innerHTML =
       `<span class="badge" style="color:#67d68c;">성공 ${p.succ}%</span><span class="badge">유지 ${p.stay}%</span><span class="badge" style="color:#e8c26b;">하락 ${p.down}%</span><span class="badge" style="color:#e86b6b;">파괴 ${p.brk}%</span>`;
     document.getElementById("weaponGrade").textContent =
-      WEAPON_GRADES[weaponGrade(w.level)];
+      w.level === 30
+        ? "초월"
+        : w.level > 25
+          ? "신화"
+          : WEAPON_GRADES[weaponGrade(w.level)];
     document
       .getElementById("weaponStage")
       .style.setProperty("--weapon-accent", weaponColor(w.level));
@@ -1042,6 +1127,23 @@ document
   });
 loadState();
 normalizeInventory(state);
+const rewarded = migrateThirty(state, loadHof());
+saveState();
+const news = document.getElementById("news");
+const patch = new URL(import.meta.url).searchParams.get("v");
+document.getElementById("startGameBtn").addEventListener("click", () => {
+  if (state.seenPatch !== patch) {
+    if (rewarded)
+      document.getElementById("closeNews").textContent =
+        "보상 지급 완료 · 대장간 입장";
+    news.showModal();
+  }
+});
+news.onclose = () => {
+  state.seenPatch = patch;
+  saveState();
+};
+document.getElementById("closeNews").onclick = () => news.close();
 document.getElementById("soundToggleBtn").textContent = state.soundOn
   ? "SFX ON"
   : "SFX OFF";

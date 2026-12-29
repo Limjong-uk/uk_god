@@ -3,7 +3,7 @@ import {
   HOF_KEY,
   WEAPON_TYPES,
   HOF_API_URL,
-} from "./config.js?v=120";
+} from "./config.js?v=12030";
 
 export const state = {
   gold: 1000,
@@ -60,7 +60,7 @@ export function loadState() {
 
 export function resetState() {
   try {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ thirtyMigrated: true }));
   } catch (e) {}
 }
 
@@ -92,7 +92,7 @@ export function getWeaponMaxDur(w) {
   return c ? Math.round(c.baseDur * Math.pow(1.08, w.level) * c.durMult) : 0;
 }
 export function isInfiniteDur(w) {
-  return !!(w && w.level >= 25);
+  return !!(w && (w.level >= 30 || (w.level === 25 && w.legacyInfinite)));
 }
 
 export async function loadGlobalHof() {
@@ -134,4 +134,41 @@ export async function migrateLocalHofToGlobal() {
         ? `기존 기록 ${uploaded}개를 전체 명예의 전당에 올렸습니다!`
         : "이미 모든 기존 기록이 올라가 있습니다.",
   };
+}
+
+export function migrateThirty(s, records = []) {
+  if (s.thirtyMigrated) return false;
+  const gear = [s.weapon, ...s.storage].filter(Boolean);
+  for (const w of gear) if (w.level === 25) w.legacyInfinite = true;
+  const eligible =
+    s.bossStage >= 10 ||
+    s.hasCrafted25Tier4 ||
+    gear.some((w) => w.level >= 25) ||
+    records.some((r) => r?.level >= 25);
+  if (eligible) {
+    s.gold += 50000;
+    s.tickets.destroy += 20;
+    s.tickets.downgrade += 20;
+  }
+  s.thirtyMigrated = true;
+  return !!eligible;
+}
+export function collectionBonus(s) {
+  const gear = [s.weapon, ...s.storage].filter(Boolean);
+  const min = Math.min(
+    ...Object.keys(WEAPON_TYPES).map((type) =>
+      Math.max(0, ...gear.filter((w) => w.type === type).map((w) => w.level)),
+    ),
+  );
+  return min >= 30
+    ? 50
+    : min >= 28
+      ? 30
+      : min >= 25
+        ? 20
+        : min >= 20
+          ? 10
+          : min >= 15
+            ? 5
+            : 0;
 }
