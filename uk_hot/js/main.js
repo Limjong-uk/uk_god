@@ -1,5 +1,5 @@
-import { ticketCost, ceiling } from "./config.js?v=12030";
-import { migrateThirty, collectionBonus } from "./state.js?v=12031";
+import { ticketCost, ceiling } from "./config.js?v=121";
+import { migrateThirty, collectionBonus } from "./state.js?v=121";
 import {
   MAX_LEVEL,
   WEAPON_TYPES,
@@ -10,14 +10,14 @@ import {
   getEnhanceCost,
   getSellPrice,
   getProbs,
-} from "./config.js?v=12030";
-import { playBeep } from "./audio.js?v=12030";
+} from "./config.js?v=121";
+import { playBeep } from "./audio.js?v=121";
 import {
   renderWeaponSvg,
   weaponColor,
   weaponGrade,
   WEAPON_GRADES,
-} from "./graphics.js?v=12030";
+} from "./graphics.js?v=121";
 import {
   state,
   saveState,
@@ -30,20 +30,20 @@ import {
   getWeaponMining,
   getWeaponMaxDur,
   isInfiniteDur,
-} from "./state.js?v=12031";
+} from "./state.js?v=121";
 import {
   initBoss3D,
   updateBoss3D,
   disposeBoss3D,
   hitBoss3D,
-} from "./boss3d.js?v=12030";
+} from "./boss3d.js?v=121";
 
 import {
   SHOP_ITEMS,
   normalizeInventory,
   buyTickets,
   attemptEnhance,
-} from "./forge.js?v=12030";
+} from "./forge.js?v=121";
 
 let dispatchInterval = null;
 let activeTab = "enhance";
@@ -977,7 +977,7 @@ bind("copyHofBtn", () => {
   const list = loadHof();
   if (!list.length) return alert("공유할 기록이 없습니다.");
   const text =
-    "[전설의 대장간 v1.2.0 명예의 전당]\n" +
+    "[전설의 대장간 v1.2.1 명예의 전당]\n" +
     list
       .map(
         (it, i) =>

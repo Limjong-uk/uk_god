@@ -1,8 +1,8 @@
-import { TIER_NAMES } from "./config.js?v=12030";
+import { TIER_NAMES } from "./config.js?v=121";
 let serial = 0;
 export const WEAPON_GRADES = [
-  "거친 철",
-  "단조 강철",
+  "기초 금속",
+  "강철 가공",
   "접쇠 강철",
   "왕실 미스릴",
   "용혈 흑강",
@@ -12,7 +12,7 @@ export function weaponGrade(level) {
   return Math.min(5, Math.floor(Math.max(0, level) / 5));
 }
 export function weaponColor(level) {
-  return "#936348 #889396 #bed1d9 #ffa67c #b9d3ef #edffff #ed9852 #e9f8ff #7bfbbe #49caff #ff493a #ffe54c #86f8ff #a468ff #fff0a2 #ff6541 #74daff #c895ff #47ffda #ffa939 #fff4ad #e276ff #ff9859 #fff6cf #71edff #ffdc77 #bd81ff #ff375d #efffff #77baff #ffea96".split(
+  return "#cf8962 #ff996b #e8b454 #aeb7ba #c5cdd2 #dbeafe #a7c7e1 #97accd #c0d2ec #edffff #ff493a #ffe54c #86f8ff #a468ff #fff0a2 #ff6541 #74daff #c895ff #47ffda #ffa939 #fff4ad #e276ff #ff9859 #fff6cf #71edff #ffdc77 #bd81ff #ff375d #efffff #77baff #ffea96".split(
     " ",
   )[level];
 }
@@ -131,19 +131,28 @@ export function renderWeaponSvg(type, level = 0) {
     id = `w${++serial}`,
     accent = weaponColor(level);
   const paint = (key) => `url(#${id}-${key})`;
-  const steel = paint("steel"),
+  const steel = paint(level === 8 ? "damascus" : "steel"),
     gold = paint("gold"),
     wood = paint("wood"),
     leather = paint("leather");
   const outline = "#171e22";
+  // Individual materials through +9, then one palette per five levels.
   const metalStops = [
-    ["#343e42", "#718186", "#a6b4b4", "#4d5e65", "#798a8f", "#29383f"],
-    ["#455861", "#a8bfc4", "#e5eeeb", "#778f98", "#b7c7ca", "#34464f"],
+    ["#39221a", "#86462a", "#c58354", "#603323", "#9c5733", "#36241c"],
+    ["#622818", "#c96237", "#ffdab1", "#9f401f", "#ea8551", "#682a18"],
+    ["#4c3418", "#ac762b", "#ffe2a0", "#825323", "#d39b43", "#503719"],
+    ["#34393b", "#727b7e", "#b8bdbc", "#50595d", "#8a9295", "#293339"],
+    ["#353f46", "#899599", "#d3dada", "#56646b", "#9fa9ac", "#314047"],
+    ["#435660", "#a7bac4", "#ecf6ff", "#708997", "#b7c9d3", "#34464f"],
+    ["#304258", "#829fb9", "#f7ffff", "#506980", "#acc8dc", "#26394a"],
+    ["#151c2a", "#46546e", "#dcefff", "#24314b", "#7488a6", "#121e31"],
+    ["#253250", "#859aba", "#f5fbff", "#425377", "#aec2e3", "#25304a"],
+    ["#344662", "#c9e3ef", "#ffffff", "#57799b", "#e2f8ff", "#243c5b"],
     ["#274a55", "#87aeb6", "#d7e9e4", "#456b79", "#8cadb4", "#233a46"],
     ["#57556e", "#b1aec9", "#f1f1f8", "#7d7c99", "#bfcbd5", "#444b63"],
     ["#131e26", "#3d5967", "#9ab3bd", "#213943", "#526b75", "#131d25"],
     ["#67513a", "#cfb984", "#fff0ba", "#9b855a", "#e4d5ae", "#4a4235"],
-  ][tier];
+  ][level < 10 ? level : 10 + (tier - 2)];
   const [sky, detail] = evolution(type, level, accent, steel, gold);
   const swordTip = 35 - level * 0.83;
   const spearTip = 30 - level * 0.82;
@@ -225,6 +234,11 @@ export function renderWeaponSvg(type, level = 0) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="${type} +${level} · ${TIER_NAMES[level]}" class="weapon-art" style="--weapon-accent:${accent}">
     <defs>
       <linearGradient id="${id}-steel">${metalStops.map((color, i) => `<stop offset="${[0, 0.27, 0.47, 0.5, 0.78, 1][i]}" stop-color="${color}"/>`).join("")}</linearGradient>
+      ${level === 8 ? `<pattern id="${id}-damascus" patternUnits="userSpaceOnUse" width="30" height="12" patternTransform="rotate(-24)">
+        <rect width="30" height="12" fill="${paint("steel")}"/>
+        <path d="M0 3 Q7 -1 15 3 T30 3 M0 8 Q7 4 15 8 T30 8" stroke="#142439" stroke-width="1.6" opacity=".65" fill="none"/>
+        <path d="M0 5 Q7 1 15 5 T30 5" stroke="#f1fbff" opacity=".85" fill="none"/>
+      </pattern>` : ""}
       <linearGradient id="${id}-gold" x2=".8" y2="1"><stop stop-color="#f6e4b3"/><stop offset=".35" stop-color="#b99452"/><stop offset=".65" stop-color="#e5c785"/><stop offset="1" stop-color="#674c2b"/></linearGradient>
       <linearGradient id="${id}-wood"><stop stop-color="#291e18"/><stop offset=".35" stop-color="#856044"/><stop offset=".6" stop-color="#59402e"/><stop offset="1" stop-color="#221e1b"/></linearGradient>
       <linearGradient id="${id}-leather"><stop stop-color="#171d20"/><stop offset=".45" stop-color="${tier >= 3 ? "#51403f" : "#654536"}"/><stop offset="1" stop-color="#201e1d"/></linearGradient>

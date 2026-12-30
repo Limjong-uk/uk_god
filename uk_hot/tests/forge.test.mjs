@@ -6,7 +6,7 @@ import {
   buyTickets,
   attemptEnhance,
 } from "../js/forge.js";
-import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=12030";
+import { getEnhanceCost, getProbs, SAVE_KEY } from "../js/config.js?v=121";
 import { renderWeaponSvg, weaponGrade } from "../js/graphics.js";
 const fresh = (overrides) => ({
   gold: 1e8,
@@ -213,8 +213,8 @@ import {
   migrateThirty,
   collectionBonus,
   isInfiniteDur,
-} from "../js/state.js?v=12031";
-import { getSellPrice, WEAPON_TYPES } from "../js/config.js?v=12030";
+} from "../js/state.js?v=121";
+import { getSellPrice, WEAPON_TYPES } from "../js/config.js?v=121";
 test("one legacy grant, including retired winners and stored gear", () => {
   for (const source of [
     { bossStage: 10 },

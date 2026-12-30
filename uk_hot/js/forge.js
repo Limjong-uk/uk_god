@@ -4,7 +4,7 @@ import {
   ceiling,
   getEnhanceCost,
   getProbs,
-} from "./config.js?v=12030";
+} from "./config.js?v=121";
 
 export const SHOP_ITEMS = {
   destroy: {

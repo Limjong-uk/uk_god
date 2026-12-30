@@ -3,7 +3,7 @@ import {
   HOF_KEY,
   WEAPON_TYPES,
   HOF_API_URL,
-} from "./config.js?v=12030";
+} from "./config.js?v=121";
 
 function initialState() {
   return {

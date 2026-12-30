@@ -6,8 +6,8 @@ import {
   ceiling,
   ticketCost,
   BOSS_STAGES,
-} from "../js/config.js?v=12030";
-import { SHOP_ITEMS } from "../js/forge.js?v=12030";
+} from "../js/config.js?v=121";
+import { SHOP_ITEMS } from "../js/forge.js?v=121";
 let seed = 12030;
 function roll() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
