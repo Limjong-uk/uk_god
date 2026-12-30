@@ -48,8 +48,20 @@ let cases,
   paths = [],
   pin,
   drag;
-const point = (x, y) => [x * S + x0, y0 - y * S],
-  world = (x, y) => [(x - x0) / S, (y0 - y) / S];
+// Rotate about mid-chord only for display. Probe and VTK stay in airfoil coordinates.
+let cosA = 1,
+  sinA = 0;
+function point(x, y) {
+  return [
+    x0 + S * (0.5 + (x - 0.5) * cosA + y * sinA),
+    y0 - S * (y * cosA - (x - 0.5) * sinA),
+  ];
+}
+function world(x, y) {
+  const dx = (x - x0) / S - 0.5,
+    dy = (y0 - y) / S;
+  return [0.5 + dx * cosA - dy * sinA, dx * sinA + dy * cosA];
+}
 const M = 121,
   colors = [
     [
@@ -82,8 +94,13 @@ function palette(stops) {
   });
 }
 function raster() {
-  const xs = grid[0].map((x) => x * S + x0),
-    ys = grid[1].map((y) => y0 - y * S);
+  const angle = $("levelFlow").checked ? (active.a * Math.PI) / 180 : 0;
+  cosA = Math.cos(angle);
+  sinA = Math.sin(angle);
+  const xs = [],
+    ys = [];
+  for (let i = 0; i < grid[0].length; i++)
+    [xs[i], ys[i]] = point(grid[0][i], grid[1][i]);
   buffer = Array.from({ length: 3 }, () => new Float32Array(W * H).fill(NaN));
   function tri(i, j, k) {
     const x = xs[i],
@@ -159,24 +176,29 @@ function raster() {
   $("scale").style.background =
     "linear-gradient(90deg," + colors[mode === 1 ? 1 : 0].join() + ")";
   $("ticks").innerHTML = (
-    mode === 1 ? ["−2", "−1", "0", "1 Cp"] : [0, hi / 2, hi + " m/s"]
+    mode === 1 ? ["≤−2", "−1", "0", "≥1 Cp"] : [0, hi / 2, "≥" + hi + " m/s"]
   )
     .map((t) => "<span>" + t + "</span>")
     .join("");
 }
 function buildPaths() {
   paths = [];
-  for (let j = -8; j < 34; j++) {
-    let x = 0,
-      y = ((j + 0.5) * H) / 25,
-      pts = [];
+  const seeds = Array.from({ length: 25 }, (_, j) => [0, ((j + 0.5) * H) / 25]);
+  // At high incidence, part of the flow enters through the lower screen edge.
+  if (!$("levelFlow").checked && active.a !== 0) {
+    const pitch = H / 25 / Math.abs(Math.tan((active.a * Math.PI) / 180));
+    for (let x = pitch / 2; x < W; x += pitch)
+      seeds.push([x, active.a > 0 ? H - 1 : 0]);
+  }
+  for (let [x, y] of seeds) {
+    const pts = [];
     for (let k = 0; k < W * 2; k++) {
       const X = Math.round(x),
         Y = Math.round(y);
       if (X < 0 || X >= W || Y < 0 || Y >= H) break;
       const i = Y * W + X,
-        u = buffer[0][i],
-        v = buffer[1][i];
+        u = buffer[0][i] * cosA + buffer[1][i] * sinA,
+        v = buffer[1][i] * cosA - buffer[0][i] * sinA;
       if (!Number.isFinite(u) || u < 0.02) break;
       pts.push([x, y]);
       x += (u * 2) / active.U;
@@ -441,13 +463,15 @@ function ui() {
     fmt(r.dcd, 6) +
     " · 추정 최대 y⁺ " +
     fmt(r.yp, 2) +
-    " · 수렴 전 탐색값";
+    (r.res <= -9 ? " · 잔차 기준 충족" : " · 수렴 전 탐색값");
   const angles = cases.filter((x) => x.s === r.s && x.M === 0.15 && x.n === 60);
+  $("aoaNote").hidden = r.a < 10;
+  $("alpha").setAttribute("aria-valuetext", r.a + "도");
   $("alpha").max = angles.length - 1;
   $("alpha").value = angles.findIndex((x) => x.a === r.a);
   $("alpha").oninput = (e) => choose(angles[+e.target.value]);
   $("angles").replaceChildren(
-    ...angles.map((x) => btn(x.a + "°", () => choose(x))),
+    ...angles.map((x) => btn(x.a + "°", () => choose(x), x.a === r.a)),
   );
   $("sections").replaceChildren(
     ...["b", "c"].map((s) =>
@@ -491,6 +515,7 @@ async function choose(r) {
     field = [u, v, p].map((arr, i) =>
       arr.map((t) => t / (i === 2 ? 1000 : 100)),
     );
+    if (!pin) $("tip").hidden = true;
     history = h;
     active = r;
     $("load").hidden = true;
@@ -514,6 +539,7 @@ $("play").onclick = () => {
   ui();
   draw();
 };
+$("levelFlow").onchange = resetView;
 $("streams").onchange = () => {
   ui();
   draw();
@@ -521,6 +547,7 @@ $("streams").onchange = () => {
 $("reset").onclick = () => {
   mode = 0;
   playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("levelFlow").checked = true;
   $("streams").checked = true;
   $("metric").value = "cl";
   resetView();
@@ -587,7 +614,7 @@ $("png").onclick = () => {
   c.toBlob((b) => download(b, active.case + ".png"));
 };
 async function start() {
-  cases = await (await fetch("results/index.json")).json();
+  cases = await (await fetch("results/index.json?aoa=22")).json();
   await choose(find("b", 2));
   new ResizeObserver(render).observe(stage);
   requestAnimationFrame(loop);

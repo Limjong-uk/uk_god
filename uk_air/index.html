@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>737 가상 풍동 · UK AIR</title>
-    <link rel="stylesheet" href="lab.css" />
+    <link rel="stylesheet" href="lab.css?aoa=22" />
   </head>
   <body>
     <header>
@@ -77,7 +77,7 @@
             <div class="switch" id="sections"></div>
             <div id="profile"></div>
             <div class="row">
-              <h3>받음각 α</h3>
+              <h3>받음각 α · AOA</h3>
               <strong id="angle"></strong>
             </div>
             <input
@@ -88,6 +88,9 @@
               aria-label="받음각"
             />
             <div id="angles"></div>
+            <div id="aoaNote" hidden>
+              고받음각의 정상 해석 결과입니다. 실속 각도를 판정할 수 없습니다.
+            </div>
             <div class="params">
               <div>
                 유입 속도<b><span id="speed"></span></b>
@@ -103,9 +106,15 @@
                 <option value=".20">68.06 m/s</option>
               </select>
             </div>
-            <br /><label
-              ><input type="checkbox" id="streams" checked /> 유선 표시</label
-            >
+            <div class="viewOptions">
+              <label
+                ><input type="checkbox" id="levelFlow" checked /> 수평
+                기류</label
+              >
+              <label
+                ><input type="checkbox" id="streams" checked /> 유선 표시</label
+              >
+            </div>
             <p>
               풍속 변경 시 B · 2°로 이동하며 Re는 일정합니다. 입자 애니메이션은
               정상 유동장의 속도 방향을 보여줍니다.
@@ -164,6 +173,6 @@
       </div>
     </main>
     <footer>UK AIR　 /　 LIMJONG-UK　 ·　 COMPUTATIONAL FLUID DYNAMICS</footer>
-    <script type="module" src="lab.js"></script>
+    <script type="module" src="lab.js?aoa=22"></script>
   </body>
 </html>

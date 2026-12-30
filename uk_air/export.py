@@ -37,6 +37,9 @@ def collect(case):
         pack(section,[quant(grid.real,1e7),quant(grid.imag,1e7)])
         pack(case,[quant(u,100),quant(v,100),quant(cp,1000),info[::5,[2,3,11,10]].tolist()+[h[[2,3,11,10]].tolist()]])
     return item
-cases=[f'{s}_{a}_60' for s in 'bc' for a in [-2,0,2,4,6]]+['b_2_60_0.10','b_2_60_0.20','b_2_45','b_2_90']
-items=list(filter(None,map(collect,cases)))
+cases=[f'{s}_{a}_60' for s in 'bc' for a in [-2,0,2,4,6,10,14,18,22]]+['b_2_60_0.10','b_2_60_0.20','b_2_45','b_2_90']
+items=list(map(collect,cases))
+missing = [name for name,item in zip(cases,items) if item is None]
+if missing:
+    raise RuntimeError(f"Missing completed cases: {missing}")
 (out/'index.json').write_text(json.dumps(items,indent=1))

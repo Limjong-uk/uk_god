@@ -243,8 +243,17 @@ input {
   width: 100%;
   margin: 8px 0 0;
 }
+#angles {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+#angles button[aria-pressed="true"] {
+  background: #1564da;
+  color: white;
+}
 #angles button {
-  padding: 4px;
+  padding: 8px 0;
+  font-size: 12px;
   color: #657995;
 }
 .params {
@@ -381,4 +390,19 @@ footer {
   #label {
     font-size: 10px;
   }
+}
+
+.viewOptions {
+  display: flex;
+  gap: 18px;
+  margin-top: 14px;
+}
+#aoaNote {
+  background: #fff4dc;
+  color: #85450d;
+  font-size: 12px;
+  padding: 8px;
+  margin-top: 8px;
+  border-radius: 7px;
+  line-height: 1.5;
 }
